@@ -1,0 +1,25 @@
+# Tiến độ Triển khai Dự án **LẬT KÈO** (Drinking Card Game)
+
+> Theo dõi tự động 11 Tasks theo kế hoạch [k_ho_ch_tri_n_khai_web_game_drinking_card_nuxt.md](docs/k_ho_ch_tri_n_khai_web_game_drinking_card_nuxt.md).
+
+## Phase 1: Core Engine, Kho 320+ Lá Bài, Chơi 1 Máy & King's Cup (100% Offline)
+- [x] **Task 1** (`DONE`): Khởi tạo Nền tảng, Cấu hình Nuxt 4 & Design System LẬT KÈO
+- [ ] **Task 2** (`IN_PROGRESS`): Thuật toán Pacing Shuffle & Kho Nội Dung 320+ Lá Bài Độc Bản
+- [ ] **Task 3** (`PENDING`): Máy Trạng Thái Ván Chơi (`useGameEngine`, `gameStore`, `userLocalStore`)
+- [ ] **Task 4** (`PENDING`): Hệ thống Âm thanh 2 Kênh (`SFX` + `DMCA-Safe BGM`), Vật lý Thẻ 3D & Timer
+- [ ] **Task 5** (`PENDING`): Đóng gói Luồng Chơi 1 Máy, King's Cup & Xuất Ảnh Story 9:16 *(Phase 1 Gate: typecheck + vitest + build)*
+
+## Phase 2: Multiplayer Realtime (Firebase) & Màn Hình TV / Livestream 16:9
+- [ ] **Task 6** (`PENDING`): Hạ tầng Firebase Admin, Tạo Phòng & Quy tắc Bảo mật `firestore.rules`
+- [ ] **Task 7** (`PENDING`): Phòng Chờ QR, Đồng bộ Bàn chơi Đa thiết bị, Vote 8s & Reaction
+- [ ] **Task 8** (`PENDING`): Màn hình Chung TV / Livestream `/screen/[code]` *(Phase 2 Gate: typecheck + vitest + build)*
+
+## Phase 3: AI 7 Bước Bất Tử, Custom Deck Studio Chia Sẻ 1 Chạm & Build Production
+- [ ] **Task 9** (`PENDING`): Lá chắn Rate Limit 3 Lớp & AI Engine 7 Bước
+- [ ] **Task 10** (`PENDING`): Custom Deck Studio (`/studio`) & Chia sẻ Link/Mã 1 Chạm qua Zalo
+- [ ] **Task 11** (`PENDING`): Tổng kiểm tra Chất lượng, SEO/OG, PWA & Production Build *(Phase 3 Gate: typecheck + vitest + build)*
+
+---
+
+## Nhật ký Kiểm định (Audit Log)
+- **Task 1 (`VERDICT: PASS`)**: Cài đặt toàn bộ dependencies, `.env.example`, `nuxt.config.ts`, `vitest.config.ts`, `main.css`, `AmbientBackground.vue`, `app.vue`, `shared/types/game.ts`, `shared/schemas/gameSchemas.ts` (`z.partialRecord` + `.strict()`). `npx nuxt typecheck` PASS (0 errors).

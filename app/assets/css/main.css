@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+:root,
+[data-theme="chill"],
+[data-theme="party"] {
+  --theme-bg: #09090b;
+  --theme-surface: #121218;
+  --theme-border: rgba(6, 182, 212, 0.25);
+  --theme-accent-primary: #06b6d4;
+  --theme-accent-secondary: #ec4899;
+  --theme-glow-primary: rgba(6, 182, 212, 0.22);
+  --theme-glow-secondary: rgba(236, 72, 153, 0.2);
+}
+
+[data-theme="couple"] {
+  --theme-bg: #1a050a;
+  --theme-surface: #260911;
+  --theme-border: rgba(244, 63, 94, 0.3);
+  --theme-accent-primary: #f43f5e;
+  --theme-accent-secondary: #fbbf24;
+  --theme-glow-primary: rgba(244, 63, 94, 0.24);
+  --theme-glow-secondary: rgba(251, 191, 36, 0.18);
+}
+
+[data-theme="spicy_18"] {
+  --theme-bg: #0f0518;
+  --theme-surface: #190927;
+  --theme-border: rgba(225, 29, 72, 0.32);
+  --theme-accent-primary: #e11d48;
+  --theme-accent-secondary: #f59e0b;
+  --theme-glow-primary: rgba(225, 29, 72, 0.25);
+  --theme-glow-secondary: rgba(245, 158, 11, 0.2);
+}
+
+[data-theme="kings_cup"] {
+  --theme-bg: #041c15;
+  --theme-surface: #07291f;
+  --theme-border: rgba(234, 179, 8, 0.32);
+  --theme-accent-primary: #eab308;
+  --theme-accent-secondary: #10b981;
+  --theme-glow-primary: rgba(234, 179, 8, 0.22);
+  --theme-glow-secondary: rgba(16, 185, 129, 0.22);
+}
+
+html,
+body {
+  font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: var(--theme-bg);
+  color: #fafafa;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabletop-viewport {
+  height: 100dvh;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.card-3d-preserve {
+  transform-style: preserve-3d;
+}
+
+.card-face-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.holo-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.holo-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.16) 46%,
+    rgba(236, 72, 153, 0.18) 50%,
+    rgba(6, 182, 212, 0.18) 54%,
+    transparent 65%
+  );
+  transform: translate3d(-65%, 0, 0);
+  opacity: 0.55;
+  animation: holo-sweep 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes holo-sweep {
+  0% {
+    transform: translate3d(-65%, 0, 0);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translate3d(20%, 0, 0);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(65%, 0, 0);
+    opacity: 0.2;
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  15%,
+  45%,
+  75% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  30%,
+  60%,
+  90% {
+    transform: translate3d(6px, 0, 0);
+  }
+}
+
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+  45% {
+    transform: scale(0.98);
+    opacity: 1;
+  }
+  65% {
+    transform: scale(1.08);
+    opacity: 0.88;
+  }
+}
+
+.animate-shake {
+  animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-heartbeat {
+  animation: heartbeat 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-shimmer::after,
+  .animate-shake,
+  .animate-heartbeat {
+    animation: none !important;
+  }
+}
