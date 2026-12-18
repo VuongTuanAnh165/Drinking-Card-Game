@@ -4,8 +4,8 @@
 
 ## Phase 1: Core Engine, Kho 320+ Lá Bài, Chơi 1 Máy & King's Cup (100% Offline)
 - [x] **Task 1** (`DONE`): Khởi tạo Nền tảng, Cấu hình Nuxt 4 & Design System LẬT KÈO
-- [ ] **Task 2** (`IN_PROGRESS`): Thuật toán Pacing Shuffle & Kho Nội Dung 320+ Lá Bài Độc Bản
-- [ ] **Task 3** (`PENDING`): Máy Trạng Thái Ván Chơi (`useGameEngine`, `gameStore`, `userLocalStore`)
+- [x] **Task 2** (`DONE`): Thuật toán Pacing Shuffle & Kho Nội Dung 320+ Lá Bài Độc Bản
+- [ ] **Task 3** (`IN_PROGRESS`): Máy Trạng Thái Ván Chơi (`useGameEngine`, `gameStore`, `userLocalStore`)
 - [ ] **Task 4** (`PENDING`): Hệ thống Âm thanh 2 Kênh (`SFX` + `DMCA-Safe BGM`), Vật lý Thẻ 3D & Timer
 - [ ] **Task 5** (`PENDING`): Đóng gói Luồng Chơi 1 Máy, King's Cup & Xuất Ảnh Story 9:16 *(Phase 1 Gate: typecheck + vitest + build)*
 
@@ -23,3 +23,4 @@
 
 ## Nhật ký Kiểm định (Audit Log)
 - **Task 1 (`VERDICT: PASS`)**: Cài đặt toàn bộ dependencies, `.env.example`, `nuxt.config.ts`, `vitest.config.ts`, `main.css`, `AmbientBackground.vue`, `app.vue`, `shared/types/game.ts`, `shared/schemas/gameSchemas.ts` (`z.partialRecord` + `.strict()`). `npx nuxt typecheck` PASS (0 errors).
+- **Task 2 (`VERDICT: PASS`)**: `useSeededShuffle.ts`, `decks/index.ts`, 342 lá bài độc bản (`chill`: 86, `party`: 96, `couple`: 80, `spicy-18`: 80), `kings-cup.ts` (13 luật + 12 gợi ý lá J + 52 lá), `penalties.ts` (50 biến thể). `npx vitest run` (23/23 tests PASS) & `npx nuxt typecheck` PASS.

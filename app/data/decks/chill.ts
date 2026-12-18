@@ -1,0 +1,951 @@
+import type { Card } from '~~/shared/types/game'
+
+export const CHILL_CARDS: Card[] = [
+  // ==================== TRUTH (26 lá) ====================
+  {
+    id: 'chill-001',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'App Mở Nhiều Nhất',
+    content:
+      'Mở điện thoại kiểm tra Screen Time: ứng dụng nào ngốn thời gian của {player} nhiều nhất tuần qua và lý do là gì?',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-002',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Ấn Tượng Đầu Tiên',
+    content:
+      'Kể thật ấn tượng đầu tiên của {player} về {nextPlayer} khi hai người mới gặp nhau lần đầu tiên.',
+    penaltyWeight: 1,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-003',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Món Khoái Khẩu Nửa Đêm',
+    content:
+      'Món ăn đêm mà {player} sẵn sàng đặt ship dù trời mưa gió hay ví đã cạn sạch tiền là món gì?',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-004',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Trà Sữa Chân Ái',
+    content:
+      'Công thức trà sữa hoặc đồ uống ruột của {player}: nêu rõ size, mức đường, mức đá và topping không thể thiếu.',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-005',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Biệt Danh Tuổi Thơ',
+    content:
+      'Hồi nhỏ ở nhà mọi người thường gọi {player} bằng biệt danh ngộ nghĩnh hoặc khó đỡ nào?',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-006',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Tab Trình Duyệt Đang Mở',
+    content:
+      'Không được lén tắt: trên trình duyệt điện thoại của {player} hiện có bao nhiêu tab đang mở và tab lạ nhất là gì?',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-007',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Giấc Ngủ Nướng Kỷ Lục',
+    content:
+      'Kỷ lục ngủ nướng liên tục của {player} là bao nhiêu tiếng, và hôm đó có lỡ hẹn hay trễ làm không?',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-008',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Sống Ảo Có Tâm',
+    content:
+      'Trung bình {player} chụp bao nhiêu tấm ảnh mới chọn được một tấm đăng mạng xã hội, và ai là phó nháy bất đắc dĩ?',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-009',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Lý Do Xin Nghỉ Phép',
+    content:
+      'Lý do xin nghỉ làm hoặc cúp học "đi vào lòng đất" nhất mà {player} từng nghĩ ra để trốn deadline là gì?',
+    penaltyWeight: 2,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-010',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Giỏ Hàng Chờ Lương',
+    content:
+      'Món đồ vô tri hoặc đắt xắt ra miếng nhất đang nằm chờ thanh toán trong giỏ hàng online của {player} là gì?',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-011',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Tin Nhắn Gửi Nhầm',
+    content:
+      '{player} đã bao giờ nhắn tin than thở deadline hoặc nói xấu đồng nghiệp mà lỡ gửi nhầm vào nhóm có sếp chưa?',
+    penaltyWeight: 2,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-012',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Thói Quen Khó Đỡ',
+    content:
+      'Kể một thói quen kỳ lạ khi ở một mình của {player} mà nếu đồng nghiệp hoặc bạn bè biết chắc chắn sẽ hết hồn.',
+    penaltyWeight: 2,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-013',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Cháy Túi Cuối Tháng',
+    content:
+      'Món đồ hoặc thú vui nào khiến {player} tháng nào cũng tự hứa "sẽ tiết kiệm" rồi lại sạch ví trước ngày 20?',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-014',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Đi Trễ Không Lý Do',
+    content:
+      'Kể màn biện minh đi trễ mượt mà nhất của {player} trước mặt {randomPlayer} hoặc sếp mà vẫn được bỏ qua.',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-015',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Lịch Sử Tìm Kiếm Gần Nhất',
+    content:
+      'Đọc to 3 từ khóa tìm kiếm gần nhất trên Google hoặc TikTok của {player}, không được xóa hay bịa thêm!',
+    penaltyWeight: 2,
+    timerSeconds: 15,
+  },
+  {
+    id: 'chill-016',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Khoảnh Khắc Quê Độ',
+    content:
+      'Kể lần {player} nhận nhầm người quen ngoài đường hoặc chào nhầm người lạ khiến bạn chỉ muốn độn thổ tại chỗ.',
+    penaltyWeight: 2,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-017',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Tin Nhắn Seen Không Rep',
+    content:
+      'Ai là người {player} hay "đã xem" tin nhắn rồi để đó cả tuần mới trả lời nhất, và lý do thật sự là gì?',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-018',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Gu Thẩm Mỹ Ngày Xưa',
+    content:
+      'Kiểu tóc, gu ăn mặc hoặc avatar mạng xã hội ngày xưa nào của {player} khiến bạn nhìn lại chỉ muốn xóa ký ức?',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-019',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Kỹ Năng Giả Vờ Bận',
+    content:
+      'Khi đang lướt điện thoại trong giờ làm hoặc giờ học, tuyệt chiêu giả vờ chăm chú nhất của {player} là gì?',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-020',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Bí Mật Tin Nhắn Nháp',
+    content:
+      'Có tin nhắn nào {player} từng gõ rất dài để gửi cho một người đặc biệt rồi lại xóa sạch không dám bấm gửi không?',
+    penaltyWeight: 3,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-021',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Crush Công Sở Hay Trường Học',
+    content:
+      'Kể về một lần {player} từng rung rinh nhẹ nhàng với người cùng lớp hoặc cùng công ty mà chưa từng thổ lộ.',
+    penaltyWeight: 3,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-022',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Người Khó Chiều Nhất Bàn',
+    content:
+      'Nếu phải chọn một người trên bàn làm bạn cùng phòng 1 tháng, {player} chọn ai và ngại ở chung với ai nhất?',
+    penaltyWeight: 3,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-023',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Lời Nói Dối Vô Hại',
+    content:
+      'Lời nói dối gần nhất của {player} với bạn bè hoặc gia đình để trốn đi chơi tối nay là gì?',
+    penaltyWeight: 3,
+  },
+  {
+    id: 'chill-024',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Tín Hiệu Đèn Xanh',
+    content:
+      '{player} thường phát tín hiệu gì khi bắt đầu có cảm tình với {oppositeGender}, hay chỉ lặng lẽ thả tim story?',
+    penaltyWeight: 3,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-025',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Chuyện Người Yêu Cũ Nhẹ Nhàng',
+    content:
+      'Điều tử tế nhất hoặc bài học đắt giá nhất mà {player} học được từ mối tình cũ gần nhất là gì?',
+    penaltyWeight: 3,
+  },
+  {
+    id: 'chill-026',
+    type: 'truth',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Đánh Giá Thật Lòng',
+    content:
+      'Trong 15 giây, {player} hãy chỉ ra ai là người có gu ăn mặc đỉnh nhất bàn và ai dễ bị lừa nhất bàn.',
+    penaltyWeight: 3,
+    timerSeconds: 15,
+    requiresVote: true,
+  },
+
+  // ==================== DARE (25 lá) ====================
+  {
+    id: 'chill-027',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Nụ Cười Quảng Cáo',
+    content:
+      '{player} nhìn thẳng vào mắt {nextPlayer} và giữ nụ cười tươi như quảng cáo kem đánh răng trong suốt 15 giây.',
+    penaltyWeight: 1,
+    timerSeconds: 15,
+  },
+  {
+    id: 'chill-028',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Tạo Dáng Cực Gắt',
+    content:
+      '{player} đứng dậy tạo 3 dáng chụp ảnh sống ảo đỉnh cao nhất để {randomPlayer} chụp lại một tấm làm kỷ niệm.',
+    penaltyWeight: 1,
+    timerSeconds: 20,
+  },
+  {
+    id: 'chill-029',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Khen Có Tâm',
+    content:
+      'Trong 20 giây, {player} phải khen thật lòng 3 ưu điểm của {nextPlayer} bằng giọng điệu MC truyền hình.',
+    penaltyWeight: 1,
+    timerSeconds: 20,
+  },
+  {
+    id: 'chill-030',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Chụp Selfie Hội Bàn',
+    content:
+      '{player} chụp một tấm ảnh selfie cùng ít nhất 3 người trên bàn bằng cam thường, không dùng app chỉnh sửa!',
+    penaltyWeight: 1,
+    timerSeconds: 20,
+  },
+  {
+    id: 'chill-031',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Giọng Đọc Chị Google',
+    content:
+      '{player} đọc to câu "Hôm nay tui bao cả bàn uống trà sữa" bằng giọng đều đều của chị Google dẫn đường.',
+    penaltyWeight: 1,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-032',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Đổi Tên Biệt Danh',
+    content:
+      '{player} để {nextPlayer} đặt cho mình một biệt danh mới và phải tự xưng bằng tên đó trong 3 lượt tiếp theo.',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-033',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Bức Ảnh Gần Nhất',
+    content:
+      '{player} mở thư viện ảnh điện thoại và cho cả bàn xem bức ảnh thứ 5 tính từ ảnh mới chụp gần nhất.',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-034',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Diễn Lại Meme Kinh Điển',
+    content:
+      '{player} chọn một biểu cảm meme nổi tiếng trên mạng và diễn lại thật nhập tâm để cả bàn đoán trúng trong 20 giây.',
+    penaltyWeight: 2,
+    timerSeconds: 20,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-035',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Catwalk Giữa Bàn',
+    content:
+      '{player} bước đi catwalk vòng quanh bàn với thần thái siêu mẫu trong 15 giây, tuyệt đối không được bật cười!',
+    penaltyWeight: 2,
+    timerSeconds: 15,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-036',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Nhắn Tin Chúc Ngủ Ngon',
+    content:
+      '{player} gửi tin nhắn "Chúc ngủ ngon, mai nhớ uống nhiều nước nha" cho người thứ 3 trong danh sách chat gần nhất.',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-037',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Nhảy Theo Nhạc Bất Kỳ',
+    content:
+      'Cả bàn bật một đoạn nhạc ngẫu nhiên trong 15 giây và {player} phải nhảy tự do cực sung theo điệu nhạc đó.',
+    penaltyWeight: 2,
+    timerSeconds: 15,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-038',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Bình Luận Viên Thể Thao',
+    content:
+      '{player} tường thuật lại cảnh {randomPlayer} cầm ly uống nước bằng giọng bình luận viên bóng đá siêu kịch tính.',
+    penaltyWeight: 2,
+    timerSeconds: 20,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-039',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Ngoại Ngữ Bồi Siêu Đỉnh',
+    content:
+      '{player} giới thiệu bản thân bằng ngoại ngữ bất kỳ theo phong cách sang chảnh nhưng phải chèn tên 2 món ăn Việt.',
+    penaltyWeight: 2,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-040',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Gửi Icon Bí Ẩn',
+    content:
+      '{player} thả một biểu tượng trái tim hoặc mặt cười bí hiểm vào story của người đầu tiên hiện lên trên mạng xã hội.',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-041',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Thử Thách Giữ Thăng Bằng',
+    content:
+      '{player} đứng co một chân, hai tay dang ngang và giữ thăng bằng trọn vẹn 20 giây trong khi cả bàn đếm to.',
+    penaltyWeight: 2,
+    timerSeconds: 20,
+  },
+  {
+    id: 'chill-042',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Soi Màn Hình Chính',
+    content:
+      '{player} mở khóa màn hình chính và đưa điện thoại cho {nextPlayer} xem hình nền cùng các ứng dụng ngoài màn hình 15 giây.',
+    penaltyWeight: 2,
+    timerSeconds: 15,
+  },
+  {
+    id: 'chill-043',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Hát Một Câu Cải Lương',
+    content:
+      '{player} ngân nga một câu hát theo làn điệu cải lương hoặc bolero về chủ đề "chạy deadline cuối tháng".',
+    penaltyWeight: 2,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-044',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Nhìn Mắt Không Chớp',
+    content:
+      '{player} và {oppositeGender} nhìn thẳng vào mắt nhau không chớp, không cười trong 20 giây; ai chớp trước nhận phạt!',
+    penaltyWeight: 3,
+    timerSeconds: 20,
+  },
+  {
+    id: 'chill-045',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Đăng Story Mập Mờ',
+    content:
+      '{player} chụp ảnh ly nước của mình và đăng story kèm dòng chữ "Tối nay đi cùng người đặc biệt" trong ít nhất 15 phút.',
+    penaltyWeight: 3,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-046',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Đặt Trà Sữa Giọng Nũng Nịu',
+    content:
+      '{player} giả vờ gọi điện cho {randomPlayer} để đặt một ly trà sữa siêu phức tạp bằng giọng nũng nịu hết cỡ.',
+    penaltyWeight: 3,
+    timerSeconds: 25,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-047',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Đọc Rap Giới Thiệu Bản Thân',
+    content:
+      'Trong 20 giây, {player} đọc rap tự giới thiệu nghề nghiệp và sở thích của mình trên nền nhịp tự gõ bàn.',
+    penaltyWeight: 3,
+    timerSeconds: 20,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-048',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Tin Nhắn Tỏ Tình Thử',
+    content:
+      '{player} soạn tin nhắn "Tự dưng hôm nay nhớ cậu ghê" và đọc to giọng truyền cảm để cả bàn chấm điểm nhập vai.',
+    penaltyWeight: 3,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-049',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Lồng Tiếng Phim Tình Cảm',
+    content:
+      '{player} và {randomPlayer} cùng diễn lại một cảnh tỏ tình phim Hàn Quốc trong 25 giây theo kịch bản cả bàn đạo diễn.',
+    penaltyWeight: 3,
+    timerSeconds: 25,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-050',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Bắt Chước Thần Thái',
+    content:
+      '{player} đứng lên diễn lại dáng đi, điệu bộ hoặc câu cửa miệng đặc trưng nhất của {randomPlayer} cho cả bàn chấm điểm.',
+    penaltyWeight: 3,
+    timerSeconds: 20,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-051',
+    type: 'dare',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Chống Đẩy Báo Hiếu',
+    content:
+      '{player} thực hiện 10 cái chống đẩy hoặc 15 cái squat ngay tại chỗ để đốt bớt năng lượng sau chầu ăn uống.',
+    penaltyWeight: 3,
+    timerSeconds: 30,
+  },
+
+  // ==================== FUNCTION (9 lá: 3 shield, 3 reverse, 3 soulmate) ====================
+  {
+    id: 'chill-052',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Kim Bài Trà Sữa',
+    content:
+      'Chúc mừng {player} nhận được +1 Khiên Miễn Phạt! Giữ lá này để tự động né một lần chịu phạt cực mượt ở lượt sau.',
+    functionEffect: 'shield',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-053',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Thẻ Xanh An Toàn',
+    content:
+      '{player} được cộng +1 Khiên Bảo Hộ! Khi bị cả bàn bình chọn phạt hoặc dính thử thách khó, hãy dùng Khiên để thoát hiểm.',
+    functionEffect: 'shield',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-054',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Bùa Hộ Mệnh Cuối Tuần',
+    content:
+      '{player} bỏ túi ngay +1 Khiên Miễn Tử! Dành riêng cho những pha lỡ miệng hay thua kèo bất ngờ phía trước.',
+    functionEffect: 'shield',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-055',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Quay Xe Đảo Chiều',
+    content:
+      'Vòng chơi lập tức đổi hướng ngược lại! Người vừa chơi xong trước {player} chuẩn bị tinh thần đón lượt kế tiếp nhé.',
+    functionEffect: 'reverse',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-056',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Bẻ Lái Gắt Cuối Bàn',
+    content:
+      'Đảo chiều vòng lượt ngay lập tức! Tạm biệt toàn bộ kế hoạch tính toán lượt chơi từ nãy giờ của {nextPlayer} nhé.',
+    functionEffect: 'reverse',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-057',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Lật Kèo Ngược Dòng',
+    content:
+      'Hướng xoay của bàn tiệc quay ngược 180 độ! Chuẩn bị sẵn sàng vì lượt tiếp theo đang lao ngược về phía bạn.',
+    functionEffect: 'reverse',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-058',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Cạ Cứng Chung Ly',
+    content:
+      '{player} và {randomPlayer} chính thức kết nghĩa Cạ Cứng trong 4 lượt! Một người bị phạt, người kia lập tức chia sẻ chung.',
+    functionEffect: 'soulmate',
+    durationTurns: 4,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-059',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Đồng Minh Chạy Deadline',
+    content:
+      '{player} gắn kết định mệnh cùng {oppositeGender} trong 4 lượt tới: có phúc cùng hưởng, có ly phạt cùng cạn!',
+    functionEffect: 'soulmate',
+    durationTurns: 4,
+    penaltyWeight: 3,
+  },
+  {
+    id: 'chill-060',
+    type: 'function',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Dây Tơ Hồng Gắn Kết',
+    content:
+      '{player} và {nextPlayer} bị trói chặt làm Cạ Cứng trong 4 lượt! Từ giờ hai bạn vui buồn có nhau, phạt cũng có đôi.',
+    functionEffect: 'soulmate',
+    durationTurns: 4,
+    penaltyWeight: 3,
+  },
+
+  // ==================== GLOBAL_RULE (7 lá) ====================
+  {
+    id: 'chill-061',
+    type: 'global_rule',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Cấm Dùng Tay Thuận',
+    content:
+      'Trong 4 lượt tới, tất cả mọi người chỉ được cầm ly hoặc chai nước bằng tay không thuận. Ai quên lập tức chịu phạt!',
+    durationTurns: 4,
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-062',
+    type: 'global_rule',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Luật Xưng Hô Hoàng Gia',
+    content:
+      'Trong 3 lượt tới, trước khi nói chuyện với bất kỳ ai trên bàn, phải gọi đối phương là "Đại ca" hoặc "Chị đẹp".',
+    durationTurns: 3,
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-063',
+    type: 'global_rule',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Cấm Từ Khóa "Uống"',
+    content:
+      'Trong 4 lượt tới, tuyệt đối không ai được nói chữ "uống", "cạn" hay "dzô". Ai lỡ miệng nói ra sẽ tự động nhận phạt!',
+    durationTurns: 4,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-064',
+    type: 'global_rule',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Không Chạm Điện Thoại',
+    content:
+      'Trong 5 lượt tới, tất cả điện thoại phải úp xuống bàn. Ai táy máy cầm lên liếc màn hình sẽ chịu phạt ngay lập tức!',
+    durationTurns: 5,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-065',
+    type: 'global_rule',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Bàn Tiệc Thuần Việt',
+    content:
+      'Trong 4 lượt tới, cấm chêm từ tiếng Anh vào câu nói. Nói lỡ một từ ngoại ngữ nào là nhận ngay một hình phạt!',
+    durationTurns: 4,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-066',
+    type: 'global_rule',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Luật Gật Đầu Lịch Sự',
+    content:
+      'Trong 3 lượt tới, không ai được nói chữ "Không" hay lắc đầu; mọi câu hỏi phải đáp lại bằng một cái gật đầu thật tươi.',
+    durationTurns: 3,
+    penaltyWeight: 3,
+  },
+  {
+    id: 'chill-067',
+    type: 'global_rule',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Thợ Săn Câu Hỏi',
+    content:
+      'Trong 5 lượt tới, {player} giữ quyền Vua Hỏi: bất kỳ ai trả lời câu hỏi của {player} đều phải chịu phạt vì mắc bẫy!',
+    durationTurns: 5,
+    penaltyWeight: 3,
+  },
+
+  // ==================== GROUP (8 lá) ====================
+  {
+    id: 'chill-068',
+    type: 'group',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Hội Áo Quần Tông Đen',
+    content:
+      'Tất cả những ai đang mặc áo hoặc quần màu đen trên người cùng nâng ly chạm nhẹ một cái cho đồng bộ nào!',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-069',
+    type: 'group',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Đếm Pin Điện Thoại',
+    content:
+      'Cả bàn cùng kiểm tra phần trăm pin điện thoại ngay lúc này: người có mức pin thấp nhất phải nhận phạt nạp năng lượng!',
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-070',
+    type: 'group',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Hội Cú Đêm Chính Hiệu',
+    content:
+      'Tất cả giơ tay nếu hôm qua thức khuya sau 1 giờ sáng! Những "cú đêm" đồng loạt chịu phạt để tỉnh táo lại nào.',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-071',
+    type: 'group',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Chưa Từng Bao Giờ: Trà Sữa',
+    content:
+      'Cả bàn giơ 3 ngón tay: {player} kể một việc từng làm khi đi học hoặc đi làm, ai cũng từng làm thì cụp 1 ngón và chịu phạt.',
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-072',
+    type: 'group',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Bầu Chọn Thanh Niên Nghiêm Túc',
+    content:
+      'Đếm 1-2-3 cả bàn cùng chỉ tay vào người ít nói hoặc giữ kẽ nhất từ đầu buổi tới giờ. Người nhiều phiếu nhất chịu phạt!',
+    penaltyWeight: 2,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-073',
+    type: 'group',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Ai Hay Đi Muộn Nhất?',
+    content:
+      'Trong 5 giây, cả bàn đồng loạt chỉ tay vào người hay cho đồng đội leo cây vì đi trễ nhất. Người được gọi tên nhận phạt!',
+    penaltyWeight: 2,
+    requiresVote: true,
+  },
+  {
+    id: 'chill-074',
+    type: 'group',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Phản Xạ Chạm Bàn',
+    content:
+      '{player} hô to "LẬT KÈO!", tất cả nhanh tay đặt một bàn tay lên mặt bàn. Người đặt tay chậm nhất chốt đơn chịu phạt!',
+    timerSeconds: 10,
+    penaltyWeight: 3,
+  },
+  {
+    id: 'chill-075',
+    type: 'group',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Sàng Lọc Hội Độc Thân',
+    content:
+      'Ai đang độc thân vui tính cùng nâng ly chúc mừng tự do; ai đang có người yêu cũng nâng ly chúc mừng hạnh phúc... cả bàn cùng cạn!',
+    penaltyWeight: 2,
+  },
+
+  // ==================== DUEL (6 lá) ====================
+  {
+    id: 'chill-076',
+    type: 'duel',
+    vibe: 'chill',
+    intensity: 1,
+    title: 'Oẳn Tù Tì Định Mệnh',
+    content:
+      '{player} và {nextPlayer} đấu Oẳn Tù Tì 3 ván thắng 2. Ai thua chung cuộc vui vẻ nhận hình phạt ngay lập tức!',
+    timerSeconds: 20,
+    penaltyWeight: 1,
+  },
+  {
+    id: 'chill-077',
+    type: 'duel',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Đọ Tốc Độ Gõ Phím',
+    content:
+      '{player} và {randomPlayer} thi nhắn câu "Lật kèo tối nay không say không về" vào nhóm chat. Ai gửi sau hoặc sai chính tả thua!',
+    timerSeconds: 20,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-078',
+    type: 'duel',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Nối Từ Cực Nhanh',
+    content:
+      '{player} đấu nối từ tiếng Việt 2 âm tiết với {nextPlayer}. Mỗi lượt chỉ có 4 giây suy nghĩ; ai bí từ trước chịu phạt!',
+    timerSeconds: 25,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-079',
+    type: 'duel',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Đoán Tên Bài Hát',
+    content:
+      '{player} và {randomPlayer} thi đấu: {nextPlayer} ngân nga giai điệu 1 bài hit nhạc Việt, ai đoán đúng tên bài trước sẽ thắng kèo!',
+    timerSeconds: 25,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-080',
+    type: 'duel',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Vua Lì Đòn Mặt Lạnh',
+    content:
+      '{player} và {oppositeGender} thi giữ nguyên biểu cảm mặt lạnh trong khi cả bàn chọc cười suốt 20 giây. Ai nhếch mép trước thua!',
+    timerSeconds: 20,
+    penaltyWeight: 3,
+  },
+  {
+    id: 'chill-081',
+    type: 'duel',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Đấu Vật Ngón Cái',
+    content:
+      '{player} và {randomPlayer} thi nắm tay vật ngón cái trong 20 giây. Ai bị đối thủ đè gục ngón cái trước sẽ nhận phạt!',
+    timerSeconds: 20,
+    penaltyWeight: 3,
+  },
+
+  // ==================== TIME_BOMB (5 lá) ====================
+  {
+    id: 'chill-082',
+    type: 'time_bomb',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Bom Trà Sữa Topping',
+    content:
+      'Chuyền điện thoại quanh bàn! Mỗi người kể tên 1 loại topping trà sữa không trùng lặp trước khi bom nổ sau 18 giây.',
+    timerSeconds: 18,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-083',
+    type: 'time_bomb',
+    vibe: 'chill',
+    intensity: 2,
+    title: 'Bom Món Ăn Đường Phố',
+    content:
+      'Chuyền nhanh! Mỗi người đọc tên 1 món ăn vặt đường phố Việt Nam. Ai cầm máy lúc bom nổ sau 20 giây sẽ chịu phạt!',
+    timerSeconds: 20,
+    penaltyWeight: 2,
+  },
+  {
+    id: 'chill-084',
+    type: 'time_bomb',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Bom Lý Do Trễ Deadline',
+    content:
+      'Kể nhanh một lý do xin gia hạn deadline rồi chuyền máy liền tay! Bom nổ ở tay ai sau 22 giây người đó chịu phạt.',
+    timerSeconds: 22,
+    penaltyWeight: 3,
+  },
+  {
+    id: 'chill-085',
+    type: 'time_bomb',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Bom Tên Ca Sĩ Nhạc Việt',
+    content:
+      'Kể tên một ca sĩ hoặc ban nhạc Việt Nam đang nổi rồi chuyền điện thoại sang người kế bên. Dính bom hết 16 giây là chịu phạt!',
+    timerSeconds: 16,
+    penaltyWeight: 3,
+  },
+  {
+    id: 'chill-086',
+    type: 'time_bomb',
+    vibe: 'chill',
+    intensity: 3,
+    title: 'Bom Đồ Mang Đi Du Lịch',
+    content:
+      'Kể tên một món đồ nhất định phải nhét vào vali khi đi chơi cùng hội bạn rồi chuyền máy ngay! Bom đếm ngược 24 giây.',
+    timerSeconds: 24,
+    penaltyWeight: 3,
+  },
+]
