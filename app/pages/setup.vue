@@ -42,7 +42,13 @@ const config = ref<LocalGameConfig>(
         turnInterstitialEnabled: true,
       },
 )
-const selectedCustomDeckId = ref<string | null>(previousGame?.config.customDeckId ?? null)
+// /setup?deck=ID comes from the Studio's "Chơi ngay" / "Tạo phòng" buttons
+const studioDeck = userStore.customDecks.find((d) => d.id === route.query.deck)
+if (studioDeck) {
+  // Studio deck plays on its own by default; the host can untick to mix with the built-in decks
+  config.value = { ...config.value, tableType: 'deck', vibe: studioDeck.vibe, useCustomDeckOnly: true }
+}
+const selectedCustomDeckId = ref<string | null>(studioDeck?.id ?? previousGame?.config.customDeckId ?? null)
 const players = ref<Player[]>(
   previousGame
     ? getOrderedPlayers(previousGame)
@@ -75,6 +81,13 @@ const selectedCustomDeck = computed(() =>
     ? userStore.customDecks.find((d) => d.id === selectedCustomDeckId.value)
     : undefined,
 )
+
+// Custom-only tables just run out of cards early: say so instead of surprising the group
+const shortDeckHint = computed(() => {
+  const deck = selectedCustomDeck.value
+  if (!deck || !config.value.useCustomDeckOnly || deck.cards.length >= config.value.deckSize) return ''
+  return `Bộ "${deck.name}" có ${deck.cards.length} lá — ván sẽ dài ${deck.cards.length} lượt.`
+})
 
 const ageError = computed(() =>
   config.value.tableType === 'deck' && config.value.vibe === 'spicy_18' && !userStore.ageVerified
@@ -164,6 +177,10 @@ async function startGame() {
           v-model:selected-custom-deck-id="selectedCustomDeckId"
           @theme-preview="(t) => (theme = t)"
         />
+
+        <p v-if="shortDeckHint" class="rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-3 text-xs font-semibold text-fuchsia-100">
+          ℹ️ {{ shortDeckHint }}
+        </p>
 
         <CreateRoomPanel
           v-if="isRoomMode"

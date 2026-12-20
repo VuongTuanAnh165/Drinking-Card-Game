@@ -1,11 +1,13 @@
 <template>
   <UModal
     :open="open"
-    :title="isHot ? '⚡ AI Chế Kèo Nóng' : '✨ AI chế bài theo hội mình'"
+    :title="isHot ? '⚡ AI Chế Kèo Nóng' : isStudio ? '✨ AI soạn nháp bộ bài' : '✨ AI chế bài theo hội mình'"
     :description="
       isHot
         ? 'Kể nhanh chuyện vừa xảy ra tại bàn, AI đẻ ngay 1 kèo troll cho lượt kế tiếp.'
-        : 'Kể câu chuyện / chủ đề của nhóm, AI chế thêm bài riêng trộn vào ván.'
+        : isStudio
+          ? 'Kể câu chuyện của nhóm, AI soạn nháp các lá bài để bạn sửa lại từng lá.'
+          : 'Kể câu chuyện / chủ đề của nhóm, AI chế thêm bài riêng trộn vào ván.'
     "
     :dismissible="!isProcessing"
     @update:open="(val: boolean) => emit('update:open', val)"
@@ -41,7 +43,7 @@
               class="min-h-12 rounded-xl bg-gradient-to-r from-cyan-400 to-pink-500 text-sm font-black text-zinc-950 transition active:translate-y-0.5"
               @click="accept"
             >
-              {{ isHot ? '⚡ Nhét vào lượt tới' : '✅ Nhận bộ bài này' }}
+              {{ isHot ? '⚡ Nhét vào lượt tới' : isStudio ? '✅ Đưa vào bộ bài' : '✅ Nhận bộ bài này' }}
             </button>
           </div>
         </template>
@@ -78,7 +80,7 @@
             <p class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Số lá</p>
             <div class="mt-1.5 grid grid-cols-3 gap-2">
               <button
-                v-for="n in [10, 11, 12]"
+                v-for="n in countOptions"
                 :key="n"
                 type="button"
                 class="min-h-12 rounded-xl border text-sm font-extrabold transition active:translate-y-0.5"
@@ -121,13 +123,9 @@
 <script setup lang="ts">
 import { useIntervalFn, useNow, useOnline } from '@vueuse/core'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useTurnstile } from '~/composables/useTurnstile'
 import type { Card, VibeLevel } from '~~/shared/types/game'
 
-interface TurnstileApi {
-  render: (el: HTMLElement, opts: Record<string, unknown>) => string
-  reset: (id: string) => void
-  remove: (id: string) => void
-}
 interface AiResult {
   cards: Card[]
   source: 'gemini' | 'groq' | 'openrouter' | 'static'
@@ -136,13 +134,12 @@ interface AiResult {
 
 const props = defineProps<{
   open: boolean
-  purpose: 'opening' | 'hot_card'
+  purpose: 'opening' | 'hot_card' | 'studio'
   vibe: VibeLevel
   playerNames?: string[]
 }>()
 const emit = defineEmits<{ 'update:open': [value: boolean]; accept: [cards: Card[]] }>()
 
-const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 const HOT_COOLDOWN_MS = 60_000
 const LOADING_LINES = [
   '🍳 AI đang rang kèo cho nóng...',
@@ -151,22 +148,29 @@ const LOADING_LINES = [
   '🍻 Chờ xíu, AI đang nhấp một ngụm lấy cảm hứng...',
 ]
 
-const siteKey = useRuntimeConfig().public.turnstileSiteKey
 const online = useOnline()
 const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 1000) })
 // Shared so the table's ⚡ button shows the same countdown
 const hotCooldownUntil = useState<number>('latkeo-ai-hot-cooldown', () => 0)
 
 const isHot = computed(() => props.purpose === 'hot_card')
+const isStudio = computed(() => props.purpose === 'studio')
+// Studio drafts can be bigger (server caps at 20); opening cards stay 10-12 so the table is not flooded
+const countOptions = computed(() => (isStudio.value ? [10, 15, 20] : [10, 11, 12]))
 const prompt = ref('')
 const count = ref(12)
-const token = ref('')
 const isProcessing = ref(false)
 const errorMessage = ref('')
 const result = ref<AiResult | null>(null)
 const loadingLine = ref(LOADING_LINES[0])
 const turnstileEl = ref<HTMLElement | null>(null)
-let widgetId = ''
+// The widget lives in the form view only (modal body mounts lazily, preview replaces the form)
+const { token, reset: resetTurnstile } = useTurnstile(turnstileEl, {
+  missingKeyMessage: 'AI chưa được bật trên máy chủ này. Cứ chơi bằng kho bài có sẵn nhé!',
+  onError: (message) => {
+    errorMessage.value = message
+  },
+})
 let loadingTimer: ReturnType<typeof setInterval> | undefined
 
 const chips = computed(() =>
@@ -181,67 +185,6 @@ const canSubmit = computed(
   () => online.value && !isProcessing.value && prompt.value.trim().length >= 2 && Boolean(token.value) && cooldownLeft.value === 0,
 )
 const sourceLabel = computed(() => ({ gemini: 'Gemini', groq: 'Groq', openrouter: 'OpenRouter', static: 'Kho tĩnh' })[result.value?.source ?? 'static'])
-
-function turnstileApi(): TurnstileApi | undefined {
-  return (window as Window & { turnstile?: TurnstileApi }).turnstile
-}
-
-// Turnstile cannot be self-hosted: the official script is loaded lazily, only once the modal opens
-function loadTurnstile(): Promise<TurnstileApi> {
-  const ready = turnstileApi()
-  if (ready) return Promise.resolve(ready)
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SRC}"]`)
-    const script = existing ?? Object.assign(document.createElement('script'), { src: TURNSTILE_SRC, async: true })
-    script.addEventListener('load', () => {
-      const api = turnstileApi()
-      if (api) resolve(api)
-      else reject(new Error('turnstile'))
-    })
-    script.addEventListener('error', () => reject(new Error('turnstile')))
-    if (!existing) document.head.appendChild(script)
-  })
-}
-
-async function mountTurnstile() {
-  if (!siteKey) {
-    errorMessage.value = 'AI chưa được bật trên máy chủ này. Cứ chơi bằng kho bài có sẵn nhé!'
-    return
-  }
-  try {
-    const api = await loadTurnstile()
-    if (!turnstileEl.value || widgetId) return
-    widgetId = api.render(turnstileEl.value, {
-      sitekey: siteKey,
-      theme: 'dark',
-      language: 'vi',
-      callback: (t: string) => {
-        token.value = t
-      },
-      'expired-callback': () => {
-        token.value = ''
-      },
-      'error-callback': () => {
-        token.value = ''
-        errorMessage.value = 'Xác minh chống bot lỗi, chờ vài giây để nó tự thử lại nhé.'
-      },
-    })
-  } catch {
-    errorMessage.value = 'Không tải được ô xác minh chống bot. Kiểm tra mạng rồi mở lại nhé.'
-  }
-}
-
-function unmountTurnstile() {
-  if (widgetId) turnstileApi()?.remove(widgetId)
-  widgetId = ''
-  token.value = ''
-}
-
-// Tokens are single-use: every request needs a fresh one
-function resetTurnstile() {
-  token.value = ''
-  if (widgetId) turnstileApi()?.reset(widgetId)
-}
 
 function readError(err: unknown): { message?: string; retryAfter?: number } {
   if (typeof err !== 'object' || err === null || !('data' in err)) return {}
@@ -297,18 +240,12 @@ watch(
   (isOpen) => {
     if (!isOpen) return
     result.value = null
+    if (!countOptions.value.includes(count.value)) count.value = countOptions.value[0]!
     errorMessage.value = ''
   },
 )
 
-// The widget lives in the form view only (modal body mounts lazily, preview replaces the form)
-watch(turnstileEl, (el) => {
-  if (el) void mountTurnstile()
-  else unmountTurnstile()
-})
-
 onBeforeUnmount(() => {
   clearInterval(loadingTimer)
-  unmountTurnstile()
 })
 </script>

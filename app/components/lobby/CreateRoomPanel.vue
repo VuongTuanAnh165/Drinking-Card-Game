@@ -60,6 +60,7 @@ async function onCreate(hostProfile: JoinProfile) {
         vibe,
         deckSize,
         defaultPenalty,
+        ...(props.customCards?.length && !isKingsCup && props.config.useCustomDeckOnly ? { useCustomDeckOnly: true } : {}),
         ...(isKingsCup ? { kingsCupCustomRules: { ...userStore.kingsCupCustomRules } } : {}),
       },
       ...(props.customCards?.length && !isKingsCup ? { customCards: [...props.customCards] } : {}),

@@ -1,5 +1,4 @@
 import { useIntervalFn, useNow } from '@vueuse/core'
-import { signInAnonymously } from 'firebase/auth'
 import {
   arrayUnion,
   doc,
@@ -17,6 +16,7 @@ import type { Card, GameRoom, Player } from '~~/shared/types/game'
 import { HostProfileInputSchema, type RoomCreateInputSchema } from '~~/shared/schemas/gameSchemas'
 import { ROOM_CODE_REGEX } from '~~/shared/utils/room'
 import { createId } from '~/utils/createId'
+import { signInSilently } from '~/utils/silentAuth'
 import type { GameState } from '~/composables/useGameEngine'
 import {
   type JoinProfile,
@@ -101,8 +101,7 @@ export function useFirebaseRoom() {
     const loaded = client ?? (await $firebase.load())
     if (!loaded) throw new RoomActionError('unconfigured')
     client = loaded
-    await loaded.auth.authStateReady()
-    const user = loaded.auth.currentUser ?? (await signInAnonymously(loaded.auth)).user
+    const user = await signInSilently(loaded.auth)
     uid.value = user.uid
     return loaded
   }

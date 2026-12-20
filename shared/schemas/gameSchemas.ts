@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ROOM_CODE_REGEX } from '../utils/room'
 
 export const ALLOWED_CARD_TAGS = ['player', 'nextPlayer', 'randomPlayer', 'oppositeGender'] as const
 
@@ -146,8 +147,10 @@ export const CustomDeckImportSchema = z.object({
   shareCode: z
     .string()
     .trim()
-    .regex(/^[A-HJ-NP-Z2-9]{6}$/, 'Mã chia sẻ phải gồm 6 ký tự hợp lệ.')
+    .regex(ROOM_CODE_REGEX, 'Mã chia sẻ phải gồm 6 ký tự hợp lệ.')
     .optional(),
+  sharedAt: z.number().int().nonnegative().optional(),
+  sharedHash: z.string().trim().max(16).optional(),
   name: SafeTextSchema.pipe(
     z
       .string()
@@ -181,6 +184,7 @@ export const RoomConfigInputSchema = z.object({
   vibe: VibeLevelSchema,
   deckSize: z.union([z.literal(25), z.literal(40), z.literal(60)]),
   defaultPenalty: PenaltyTypeSchema,
+  useCustomDeckOnly: z.boolean().optional(),
   kingsCupCustomRules: z
     .partialRecord(
       CardRankSchema,

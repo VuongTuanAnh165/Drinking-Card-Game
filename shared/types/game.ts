@@ -45,6 +45,10 @@ export interface Card {
 export interface CustomDeck {
   id: string
   shareCode?: string
+  /** When the share code was created; the code lives 30 days. */
+  sharedAt?: number
+  /** deckContentHash at share time, to warn when the deck was edited after sharing. */
+  sharedHash?: string
   name: string
   description: string
   vibe: VibeLevel
@@ -126,6 +130,7 @@ export interface GameRoom {
     deckSize: 25 | 40 | 60
     defaultPenalty: PenaltyType
     kingsCupCustomRules?: Partial<Record<CardRank, Pick<KingsCupRuleConfig, 'title' | 'content'>>>
+    useCustomDeckOnly?: boolean
   }
   playersMap: Record<string, Player>
   playerOrder: string[]

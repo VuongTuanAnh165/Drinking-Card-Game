@@ -63,9 +63,12 @@ const FEATURES = [
         </div>
       </div>
 
-      <p class="mt-5 text-xs text-zinc-500">
-        Studio tự tạo bộ bài: sắp ra mắt.
-      </p>
+      <NuxtLink
+        to="/studio"
+        class="mt-5 inline-flex min-h-12 items-center rounded-2xl border border-fuchsia-400/40 bg-fuchsia-500/10 px-4 text-sm font-extrabold text-fuchsia-100 transition active:translate-y-0.5"
+      >
+        🎨 Studio tự chế bộ bài
+      </NuxtLink>
     </div>
 
     <!-- Vùng thao tác 1/3 dưới -->
