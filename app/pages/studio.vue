@@ -8,9 +8,12 @@ import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import { createId } from '~/utils/createId'
 import type { Card, CardType, CustomDeck, VibeLevel } from '~~/shared/types/game'
-import { MAX_DECK_CARDS, deckContentHash, findDuplicateDeck, isShareActive, isShareCode, parseDeckFile, reassignCardIds } from '~~/shared/utils/deckShare'
+import { MAX_DECK_CARDS, deckDisplayName, findDuplicateDeck, importedSharedHash, isShareActive, isShareCode, parseDeckFile, reassignCardIds } from '~~/shared/utils/deckShare'
 
-useHead({ title: 'Studio bộ bài — LẬT KÈO' })
+usePageSeo({
+  title: 'Studio bộ bài — LẬT KÈO',
+  description: 'Tự chế bộ bài riêng cho hội mình, nhờ AI gợi ý, rồi gửi mã/link 1 chạm qua Zalo để cả nhóm cùng chơi.',
+})
 
 type ImportError = 'invalid_code' | 'not_found' | 'expired' | 'invalid' | 'unconfigured' | 'network'
 type IncomingDeck = Omit<CustomDeck, 'id' | 'createdAt'> & { id?: string }
@@ -204,7 +207,7 @@ function confirmDelete() {
   userStore.deleteCustomDeck(target.id)
   if (editingId.value === target.id) closeDeck()
   deleteTarget.value = null
-  toast.add({ title: `Đã xóa bộ bài "${target.name}"` })
+  toast.add({ title: `Đã xóa bộ bài "${deckDisplayName(target, userStore.ageVerified)}"` })
 }
 
 function onShared(code: string, sharedAt: number, sharedHash: string) {
@@ -226,9 +229,9 @@ function storeIncoming(incoming: IncomingDeck, overwrite?: CustomDeck) {
     // Fresh card ids: imported ids may collide with built-in decks or another local copy
     cards: reassignCardIds(incoming.cards, `c-${id.slice(0, 8)}`),
     createdAt: overwrite?.createdAt ?? Date.now(),
-    ...(incoming.shareCode ? { sharedHash: deckContentHash(incoming) } : {}),
+    sharedHash: importedSharedHash(incoming),
   })
-  toast.add({ title: `Đã nhận bộ bài "${incoming.name}" (${incoming.cards.length} lá) 🎉`, color: 'success' })
+  toast.add({ title: `Đã nhận bộ bài "${deckDisplayName(incoming, userStore.ageVerified)}" (${incoming.cards.length} lá) 🎉`, color: 'success' })
   openDeck(id)
 }
 
@@ -361,7 +364,7 @@ onMounted(() => {
 
       <!-- Sửa một bộ bài -->
       <template v-else-if="deck">
-        <header class="flex items-center justify-between gap-3 px-4 pt-4">
+        <header class="flex items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <button
             type="button"
             class="inline-flex min-h-12 items-center rounded-2xl border border-white/15 bg-zinc-900/80 px-4 text-sm font-bold text-zinc-200"
@@ -545,7 +548,7 @@ onMounted(() => {
 
       <!-- Danh sách bộ bài -->
       <template v-else>
-        <header class="flex items-center justify-between gap-3 px-4 pt-4">
+        <header class="flex items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <NuxtLink
             to="/"
             class="inline-flex min-h-12 items-center rounded-2xl border border-white/15 bg-zinc-900/80 px-4 text-sm font-bold text-zinc-200"
@@ -570,7 +573,7 @@ onMounted(() => {
               class="flex items-stretch gap-2 rounded-2xl border border-white/10 bg-zinc-900/80 p-2"
             >
               <button type="button" class="min-h-14 min-w-0 flex-1 rounded-xl px-2 text-left" @click="openDeck(d.id)">
-                <p class="truncate text-base font-extrabold text-white">{{ d.name }}</p>
+                <p class="truncate text-base font-extrabold text-white">{{ deckDisplayName(d, userStore.ageVerified) }}</p>
                 <p class="mt-0.5 text-xs text-zinc-400">
                   {{ VIBES.find((v) => v.id === d.vibe)?.label }} · {{ d.cards.length }} lá
                   <span v-if="isShareActive(d, Date.now())" class="ml-1 font-mono font-bold text-cyan-300">🔗 {{ d.shareCode }}</span>
@@ -579,7 +582,7 @@ onMounted(() => {
               <button
                 type="button"
                 class="min-h-14 w-14 shrink-0 rounded-xl bg-white/5 text-lg"
-                :aria-label="`Xóa bộ bài ${d.name}`"
+                :aria-label="`Xóa bộ bài ${deckDisplayName(d, userStore.ageVerified)}`"
                 @click="deleteTarget = d"
               >
                 🗑
@@ -613,7 +616,7 @@ onMounted(() => {
       <UModal
         :open="Boolean(deleteTarget)"
         title="🗑 Xóa bộ bài?"
-        :description="deleteTarget ? `Bộ bài “${deleteTarget.name}” (${deleteTarget.cards.length} lá) sẽ bị xóa khỏi máy này. Mã chia sẻ cũ vẫn dùng được tới khi hết hạn.` : ''"
+        :description="deleteTarget ? `Bộ bài “${deckDisplayName(deleteTarget, userStore.ageVerified)}” (${deleteTarget.cards.length} lá) sẽ bị xóa khỏi máy này. Mã chia sẻ cũ vẫn dùng được tới khi hết hạn.` : ''"
         @update:open="(val: boolean) => { if (!val) deleteTarget = null }"
       >
         <template #footer>
@@ -631,7 +634,7 @@ onMounted(() => {
       <UModal
         :open="Boolean(pendingImport)"
         title="📥 Bộ bài này đã có trên máy"
-        :description="pendingImport ? `Bạn đã có bộ “${pendingImport.existing.name}”. Ghi đè bằng bản mới hay giữ cả hai?` : ''"
+        :description="pendingImport ? `Bạn đã có bộ “${deckDisplayName(pendingImport.existing, userStore.ageVerified)}”. Ghi đè bằng bản mới hay giữ cả hai?` : ''"
         :dismissible="false"
       >
         <template #footer>

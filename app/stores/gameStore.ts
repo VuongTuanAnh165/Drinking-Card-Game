@@ -364,6 +364,14 @@ export const useGameStore = defineStore('game', {
   persist: {
     key: 'latkeo-game-v1',
     storage: clientLocalStorage,
-    pick: ['game', 'showInterstitial', 'lastPenaltyNotice', 'pendingShieldPrompt'],
+    pick: [
+      'game',
+      'showInterstitial',
+      'lastPenaltyNotice',
+      'pendingShieldPrompt',
+      'pendingGroupPicker',
+      'pendingMatePicker',
+      'pendingKingRuleModal',
+    ],
   },
 })

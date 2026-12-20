@@ -152,7 +152,7 @@
             "
             @click="emit('update:selectedCustomDeckId', deck.id)"
           >
-            {{ deck.name }} ({{ deck.cards.length }} lá)
+            {{ deckDisplayName(deck, userStore.ageVerified) }} ({{ deck.cards.length }} lá)
           </button>
         </div>
 
@@ -249,6 +249,7 @@ import KingsCupRulesEditor from '~/components/lobby/KingsCupRulesEditor.vue'
 import type { LocalGameConfig } from '~/composables/useGameEngine'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import type { DeckFilter, PenaltyType, VibeLevel } from '~~/shared/types/game'
+import { deckDisplayName } from '~~/shared/utils/deckShare'
 
 const props = withDefaults(
   defineProps<{

@@ -211,4 +211,25 @@ describe('gameStore — luồng chơi 1 máy', () => {
     playPlainTurn(store) // real truth
     expect(tasks()).toBe(1)
   })
+
+  it('ván còn 2 người: Tạm nghỉ bị chặn (không kết thúc ván), chỉ Đầu hàng mới kết thúc', () => {
+    const store = startThreePlayerGame()
+    store.togglePauseMidGame('p3')
+    expect(store.game!.playersMap.p3!.status).toBe('paused')
+
+    // 2 active left: pausing either is refused, the game keeps going
+    store.togglePauseMidGame('p1')
+    store.togglePauseMidGame('p2')
+    expect(store.game!.status).toBe('playing')
+    expect(store.game!.playersMap.p1!.status).toBe('active')
+    expect(store.game!.playersMap.p2!.status).toBe('active')
+
+    // Resuming the paused player still works
+    store.togglePauseMidGame('p3')
+    expect(store.game!.playersMap.p3!.status).toBe('active')
+
+    store.quitMidGame('p3')
+    store.quitMidGame('p2')
+    expect(store.game!.status).toBe('finished')
+  })
 })

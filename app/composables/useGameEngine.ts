@@ -697,9 +697,17 @@ export function addLatePlayer(state: GameState, player: Player): GameState {
   }
 }
 
+/** Pausing must not drop the table below the minimum (2, or 1 for solo): only a real quit ends the game. */
+export function canPausePlayer(state: GameState, uid: string): boolean {
+  if (state.playersMap[uid]?.status !== 'active') return false
+  const minPlayersNeeded = state.initialPlayerCount >= 2 ? 2 : 1
+  return getActiveOrderedPlayers(state).length - 1 >= minPlayersNeeded
+}
+
 export function togglePausePlayer(state: GameState, uid: string): GameState {
   const player = state.playersMap[uid]
   if (!player || player.status === 'quit') return state
+  if (player.status === 'active' && !canPausePlayer(state, uid)) return state
 
   const nextStatus = player.status === 'paused' ? 'active' : 'paused'
   const updatedState: GameState = {
@@ -714,8 +722,6 @@ export function togglePausePlayer(state: GameState, uid: string): GameState {
   }
 
   if (nextStatus === 'paused' && state.currentTurnUid === uid) {
-    const remainingActive = getActiveOrderedPlayers(updatedState)
-    if (remainingActive.length === 0) return updatedState
     // Card already revealed: it is spent, never re-flipped (would re-apply K / shield / rules)
     if (state.isCardFlipped) return advanceTurn(updatedState)
     return {

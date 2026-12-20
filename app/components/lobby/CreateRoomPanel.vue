@@ -66,6 +66,7 @@ async function onCreate(hostProfile: JoinProfile) {
       ...(props.customCards?.length && !isKingsCup ? { customCards: [...props.customCards] } : {}),
       excludedCardIds: userStore.playedCardIds.slice(0, 240),
     })
+    useTrackEvent('room_create', { table_type: props.config.tableType })
     await router.push(`/room/${code}`)
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : ROOM_ERROR_MESSAGES.network

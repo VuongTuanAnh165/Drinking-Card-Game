@@ -6,8 +6,10 @@ import {
   SHARE_TTL_MS,
   buildSharedDeckDoc,
   deckContentHash,
+  deckDisplayName,
   deckToExportJson,
   findDuplicateDeck,
+  importedSharedHash,
   isShareActive,
   isShareCode,
   jsonByteSize,
@@ -176,5 +178,23 @@ describe('Nạp thẳng bộ Studio vào bàn & phát hiện sửa sau chia sẻ
     expect(deckContentHash({ ...original, cards: reassignCardIds(original.cards, 'x') })).toBe(hash)
     expect(deckContentHash({ ...original, name: 'Tên khác' })).not.toBe(hash)
     expect(deckContentHash({ ...original, cards: [{ ...original.cards[0]!, content: 'Nội dung mới toanh nhé' }, ...original.cards.slice(1)] })).not.toBe(hash)
+  })
+})
+
+describe('Nhập bộ đã chia sẻ & che tên bộ 18+', () => {
+  it('file .json có shareCode giữ nguyên sharedHash của file; nhập bằng mã thì tính hash bản chia sẻ', () => {
+    const shared = deck(3, { shareCode: 'ABCDEF', sharedAt: NOW, sharedHash: 'oldhash' })
+    // Edited after sharing, then exported: the file hash must survive so the "changed" warning still fires
+    expect(importedSharedHash(shared)).toBe('oldhash')
+    const fromCode = deck(3, { shareCode: 'ABCDEF', sharedAt: NOW })
+    expect(importedSharedHash(fromCode)).toBe(deckContentHash(fromCode))
+    expect(importedSharedHash(deck(3, { sharedHash: 'stray' }))).toBeUndefined()
+  })
+
+  it('tên bộ 18+ bị che khi máy chưa xác nhận tuổi', () => {
+    const spicy = deck(1, { vibe: 'spicy_18', name: 'Đêm nay không ngủ' })
+    expect(deckDisplayName(spicy, false)).toBe('🔞 Bộ bài 18+')
+    expect(deckDisplayName(spicy, true)).toBe('Đêm nay không ngủ')
+    expect(deckDisplayName(deck(1), false)).toBe('Họp lớp 12A1')
   })
 })

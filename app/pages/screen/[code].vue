@@ -18,7 +18,7 @@ import {
 } from '~/composables/useGameEngine'
 import { useSoundAndHaptics } from '~/composables/useSoundAndHaptics'
 import type { PendingPenaltyNotice } from '~/stores/gameStore'
-import { useUserLocalStore } from '~/stores/userLocalStore'
+import { type AudioPrefs, useUserLocalStore } from '~/stores/userLocalStore'
 import { getCardActionMode } from '~/utils/cardAction'
 import { ROOM_ERROR_MESSAGES, ROOM_ERROR_VIEW } from '~/utils/roomSync'
 import { countedVotes, diffPenaltyLines, eligibleVoterUids } from '~/utils/roomTurn'
@@ -29,7 +29,6 @@ import type { Player, VoteSession } from '~~/shared/types/game'
  * Its only write is `hasScreenAudio` (Smart Audio Routing), allowed by a dedicated firestore.rules branch.
  */
 const route = useRoute()
-const router = useRouter()
 const userStore = useUserLocalStore()
 const theme = useState<AmbientTheme>('latkeo-theme', () => 'party')
 const { playSfx, unlockAudio, setBgmTheme, syncBgmPlayback, stopBgm, requestWakeLock, releaseWakeLock } =
@@ -39,8 +38,12 @@ const { room, gameState, error, isLoading } = firebaseRoom
 const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 
 const code = computed(() => String(route.params.code ?? '').toUpperCase())
-useHead({
+usePageSeo({
   title: () => `Màn chiếu ${code.value} — LẬT KÈO`,
+  description: 'Màn hình TV / Livestream 16:9 của bàn LẬT KÈO.',
+  noindex: true,
+})
+useHead({
   // Every rem-based size scales with the TV width so text stays readable from ~3m (24px base on 1080p)
   htmlAttrs: { style: 'font-size: clamp(16px, 1.25vw, 48px)' },
 })
@@ -86,8 +89,15 @@ watch(
 
 // ---------- Âm thanh TV ----------
 const isTvAudioOn = ref(false)
+// TV sound lives only for this session: the machine's own audio prefs come back when the screen closes
+let machineAudioPrefs: AudioPrefs | null = null
+
+function restoreMachineAudioPrefs() {
+  if (machineAudioPrefs) userStore.setAudioPrefs(machineAudioPrefs)
+}
 
 async function setTvAudio(enabled: boolean) {
+  machineAudioPrefs ??= { ...userStore.audioPrefs }
   if (enabled) {
     // Browsers only start audio after a tap: this button is that tap
     const unlocked = await unlockAudio()
@@ -105,10 +115,13 @@ async function setTvAudio(enabled: boolean) {
 
 // Phones go back to normal sound when the TV tab closes; bfcache restore turns it back on
 const onPageHide = () => {
+  restoreMachineAudioPrefs()
   if (isTvAudioOn.value) void firebaseRoom.setScreenAudio(false)
 }
 const onPageShow = (event: PageTransitionEvent) => {
-  if (event.persisted && isTvAudioOn.value) void firebaseRoom.setScreenAudio(true)
+  if (!event.persisted || !isTvAudioOn.value) return
+  userStore.setAudioPrefs({ sfxEnabled: true, bgmEnabled: true })
+  void firebaseRoom.setScreenAudio(true)
 }
 
 onMounted(() => {
@@ -405,8 +418,7 @@ const awards = computed(() => (gameState.value ? computeEndGameAwards(gameState.
           :awards="awards"
           :players="orderedPlayers"
           :final-notice="lastNotice"
-          @play-again="router.push('/setup?mode=room')"
-          @go-home="router.push('/')"
+          view-only
         />
       </div>
 

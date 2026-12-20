@@ -14,6 +14,23 @@ export default defineNuxtConfig({
     preset: 'vercel',
   },
 
+  // Same headers as vercel.json, emitted into .vercel/output/config.json so they apply with any preset.
+  // /_nuxt/* immutable caching is already added by Nitro (and must not cover /_nuxt/builds/latest.json).
+  routeRules: {
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+      },
+    },
+    '/sw.js': { headers: { 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' } },
+    '/manifest.webmanifest': {
+      headers: { 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json' },
+    },
+  },
+
   modules: [
     '@nuxt/ui',
     '@pinia/nuxt',
@@ -71,11 +88,19 @@ export default defineNuxtConfig({
           name: 'theme-color',
           content: '#09090B',
         },
-        {
-          name: 'description',
-          content:
-            "LẬT KÈO — Web game bài uống nước & party card 3D tiếng Việt với 320+ lá bài độc bản, King's Cup 52 lá, chơi 1 máy offline hoặc nhiều máy realtime.",
-        },
+        { name: 'application-name', content: 'LẬT KÈO' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'LẬT KÈO' },
+        // Dark page draws under the status bar; headers pad with safe-area-inset-top
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+        { name: 'format-detection', content: 'telephone=no' },
+      ],
+      link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
     },
   },

@@ -1,75 +1,61 @@
-# Nuxt Minimal Starter
+# LẬT KÈO — Lật bài là tới, Không lối thoát!
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Web game bài party / drinking card tiếng Việt (Nuxt 4 + Firebase + AI). Chơi 1 máy offline, phòng nhiều máy realtime qua mã 6 ký tự, màn TV/Livestream 16:9, Studio tự chế bộ bài và chia sẻ 1 chạm qua Zalo.
 
-## Setup
-
-Make sure to install dependencies:
+## Chạy dự án
 
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+cp .env.example .env   # điền key (thiếu key nào thì tính năng đó tự tắt, chơi 1 máy vẫn chạy)
+npm run dev            # http://localhost:3000
 ```
 
-## Development Server
-
-Start the development server on `http://localhost:3000`:
+## Kiểm tra
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+npx vitest run       # unit test, chạy offline 100% (AI/Firebase đã mock)
+npx nuxt typecheck   # TypeScript strict
+npm run build        # build production (preset Vercel)
 ```
 
-## Production
+> **Windows:** chạy vitest với thư mục làm việc có chữ ổ đĩa **HOA** (`Set-Location 'D:\...'` trong PowerShell). Mở từ `d:\` (thường) khiến vitest nạp runner 2 lần và mọi suite báo `Cannot read properties of undefined (reading 'config')` — lỗi môi trường, không phải lỗi code.
 
-Build the application for production:
+Ảnh thương hiệu (icon, favicon, ảnh OG 1200x630) được vẽ bằng `node scripts/render-brand-assets.mjs` (không cần thư viện ngoài) và đã commit trong `public/`.
 
-```bash
-# npm
-npm run build
+## Biến môi trường
 
-# pnpm
-pnpm build
+Xem `.env.example`. Tóm tắt:
 
-# yarn
-yarn build
+| Biến | Dùng cho |
+| --- | --- |
+| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` | Chuỗi AI 7 bước (thiếu key nào bỏ qua bước đó; không key nào thì dùng kho bài tĩnh) |
+| `NUXT_PUBLIC_FIREBASE_*` | Firebase client (đăng nhập ẩn danh, Firestore) |
+| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Firebase Admin cho API server (PEM 1 dòng, xuống dòng viết `\n`) |
+| `NUXT_PUBLIC_TURNSTILE_SITE_KEY`, `NUXT_TURNSTILE_SECRET_KEY` | Cloudflare Turnstile chống bot cho AI & chia sẻ bộ bài |
+| `HMAC_SECRET_KEY` | Ký cookie quota AI + băm IP — **bắt buộc ở production** (`openssl rand -hex 32`) |
+| `NUXT_PUBLIC_SITE_URL` | Link chia sẻ, canonical, ảnh OG (VD `https://latkeo.vercel.app`) |
+| `NUXT_PUBLIC_GTAG_ID` | Google Analytics 4 — bỏ trống thì không tải gtag |
 
-# bun
-bun run build
-```
+## Deploy Vercel
 
-Locally preview production build:
+1. Import repo vào Vercel (Framework: Nuxt, build `npm run build`).
+2. Khai báo toàn bộ biến môi trường ở trên trong **Settings → Environment Variables** (Production). Thay key Turnstile thử nghiệm bằng key thật, đặt `HMAC_SECRET_KEY` ngẫu nhiên, `NUXT_PUBLIC_SITE_URL` đúng tên miền.
+3. Thêm tên miền production vào danh sách Hostname của widget Turnstile và **Authorized domains** của Firebase Authentication.
+4. `vercel.json` đã cấu hình header bảo mật, cache `immutable` cho `/_nuxt/*` và `no-cache` cho `sw.js` / manifest.
 
-```bash
-# npm
-npm run preview
+## Cấu hình Firebase
 
-# pnpm
-pnpm preview
+1. Bật **Authentication → Anonymous**.
+2. Tạo Firestore (Native mode) rồi deploy rules:
+   ```bash
+   npx firebase-tools deploy --only firestore:rules --project <project-id>
+   ```
+   Nên thử các luồng phòng chơi trên **Rules Playground** trước khi mở cho người dùng.
+3. Bật **TTL** cho trường `expiresAt` ở 3 collection (Firestore → TTL policies):
+   - `rooms` (phòng tự xoá sau 6 giờ)
+   - `shared_decks` (mã chia sẻ bộ bài sống 30 ngày)
+   - `ai_quotas` (quota AI theo IP, giữ 48 giờ)
 
-# yarn
-yarn preview
+## PWA & Offline
 
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+Mở trang 1 lần khi có mạng là service worker (`public/sw.js`, chỉ bật ở production) lưu sẵn `/`, `/setup`, `/play/local`, `/studio` cùng JS/CSS/font. Sau đó tắt mạng vẫn bày bàn và chơi 1 máy bình thường; phòng nhiều máy, AI và chia sẻ mã cần Internet.

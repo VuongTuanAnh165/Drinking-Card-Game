@@ -1,0 +1,21 @@
+{
+  "name": "LẬT KÈO — Lật bài là tới",
+  "short_name": "LẬT KÈO",
+  "description": "Game bài party & drinking card tiếng Việt: 320+ lá bài độc bản, King's Cup 52 lá, chơi 1 máy offline hoặc nhiều máy realtime.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "vi",
+  "dir": "ltr",
+  "theme_color": "#09090B",
+  "background_color": "#09090B",
+  "categories": ["games", "entertainment", "social"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

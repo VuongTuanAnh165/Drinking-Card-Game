@@ -218,6 +218,7 @@ async function generate() {
       },
     })
     if (isHot.value) hotCooldownUntil.value = Date.now() + HOT_COOLDOWN_MS
+    useTrackEvent('ai_generate', { purpose: props.purpose, source: result.value.source })
   } catch (err) {
     const { message, retryAfter } = readError(err)
     if (retryAfter) hotCooldownUntil.value = Date.now() + retryAfter * 1000

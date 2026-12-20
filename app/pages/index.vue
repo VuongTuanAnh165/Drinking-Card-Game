@@ -3,9 +3,7 @@ import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
 import { useGameStore } from '~/stores/gameStore'
 import { normalizeRoomCodeInput } from '~/utils/roomTurn'
 
-useHead({
-  title: 'LẬT KÈO — Lật bài là tới, Không lối thoát!',
-})
+usePageSeo({ title: 'LẬT KÈO — Lật bài là tới, Không lối thoát!', description: SITE_DESCRIPTION })
 
 const gameStore = useGameStore()
 const theme = useState<AmbientTheme>('latkeo-theme', () => 'party')
@@ -34,7 +32,7 @@ const FEATURES = [
 </script>
 
 <template>
-  <section class="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-10">
+  <section class="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-[max(2.5rem,env(safe-area-inset-top))]">
     <div class="flex flex-1 flex-col items-center justify-center text-center">
       <div
         class="mb-5 inline-flex items-center gap-2 rounded-full border border-pink-500/35 bg-pink-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300"

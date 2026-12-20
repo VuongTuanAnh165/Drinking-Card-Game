@@ -232,6 +232,7 @@ async function createShare() {
     })
     if (!userStore.profile.name) userStore.updateProfile({ name: authorName.value.trim() })
     emit('shared', shareCode, Date.now(), deckContentHash(props.deck))
+    useTrackEvent('share', { method: 'deck_code', content_type: 'deck', cards: props.deck.cards.length })
     wantsNewCode.value = false
     toast.add({ title: `Đã tạo mã ${shareCode}! Gửi cho bạn bè thôi.`, color: 'success' })
   } catch (err) {
@@ -280,6 +281,10 @@ function exportJson() {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-  toast.add({ title: 'Đã xuất file .json, xem trong mục Tải về nhé.', color: 'success' })
+  toast.add(
+    isInAppBrowser()
+      ? { title: 'Trình duyệt trong Zalo/Messenger có thể chặn tải file', description: 'Nếu không thấy file, bấm ⋯ → Mở bằng Chrome/Safari rồi xuất lại nhé.', color: 'warning' }
+      : { title: 'Đã xuất file .json, xem trong mục Tải về nhé.', color: 'success' },
+  )
 }
 </script>

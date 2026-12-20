@@ -17,11 +17,11 @@
 ## Phase 3: AI 7 Bước Bất Tử, Custom Deck Studio Chia Sẻ 1 Chạm & Build Production
 - [x] **Task 9** (`DONE`): Lá chắn Rate Limit 3 Lớp & AI Engine 7 Bước
 - [x] **Task 10** (`DONE`): Custom Deck Studio (`/studio`) & Chia sẻ Link/Mã 1 Chạm qua Zalo
-- [ ] **Task 11** (`IN_PROGRESS`): Tổng kiểm tra Chất lượng, SEO/OG, PWA & Production Build *(Phase 3 Gate: typecheck + vitest + build)*
+- [x] **Task 11** (`DONE`): Tổng kiểm tra Chất lượng, SEO/OG, PWA & Production Build *(Phase 3 Gate: typecheck + vitest + build)*
 
 ---
 
-## Backlog Polish (gom cho Task 11, từ các Reviewer)
+## Backlog Polish (gom cho Task 11, từ các Reviewer) — ✅ đã xử lý hết ở Task 11
 - Ván 2 người: 1 người Tạm nghỉ làm kết thúc ván (nên coi `paused` không phải thiếu người / hỏi xác nhận).
 - Persist `pendingGroupPicker` / `pendingMatePicker` / `pendingKingRuleModal` để F5 mở lại modal.
 - Âm thanh TV (`/screen`) chỉ sống trong phiên, không ghi đè `audioPrefs` của máy.
@@ -46,3 +46,4 @@
 - **Task 8 (`VERDICT: PASS` — vòng 1)**: `pages/screen/[code].vue` (16:9 chỉ xem, Livestream Safe Overlay, BGM/SFX TV, `hasScreenAudio`), nhánh rules spectator chỉ đổi `hasScreenAudio`, Smart Audio Routing trên điện thoại, timer đồng bộ `startedAt`, ghế "ma" lobby, vote/timer làm mới `turnUpdatedAt`, `tests/phase2Gate.test.ts` (F5 giữa ván, 4 phiếu đồng thời, Cạ cứng rời bàn, Host takeover). **Phase 2 Gate:** `npx vitest run` (88/88 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.
 - **Task 9 (`VERDICT: PASS` — vòng 1)**: `server/utils/turnstile.ts`, `server/utils/rateLimit.ts` (HMAC cookie 5/ngày + cooldown 60s `hot_card`, `ai_quotas` IP-hash 15/ngày TTL 48h qua transaction), `server/utils/aiFallback.ts` (Gemini → Gemini Lite → Groq 120B → Groq 20B → OpenRouter → Zod Sanitizer → Static Smart Matcher, tổng < 8s), `server/api/ai/generate-deck.post.ts`, `AiPromptModal.vue` (Turnstile lazy, preview, Chế lại), AI chế bài đầu ván (1 máy + lobby phòng), ⚡ AI Chế Kèo Nóng (1 máy + host phòng), `tests/aiSchemaAndRateLimit.test.ts`. `npx vitest run` (102/102 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.
 - **Task 10 (`VERDICT: PASS` — vòng 2, sau 1 lần REJECT)**: `server/api/decks/share.post.ts` (zod, < 20KB, Turnstile, 5 mã/IP/ngày, `.create()` retry 3, TTL 30 ngày), `pages/studio.vue` (danh sách/sửa bộ, AI nháp, `?import=CODE`, chống trùng, AgeGate cho bộ 18+), `studio/CardVisualEditor.vue`, `studio/DeckShareModal.vue` (mã + link + QR + Zalo share + xuất `.json`, cảnh báo bộ đã sửa), `shared/utils/deckShare.ts`, `useTurnstile.ts`, `utils/silentAuth.ts`, `utils/sharedDeckFetch.ts`, `tests/deckShare.test.ts`. Vòng 1 sửa: bộ Studio bị trộn loãng vào kho (`useCustomDeckOnly`). `npx vitest run` (115/115 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.
+- **Task 11 (`VERDICT: PASS` — vòng 1)**: PWA (`manifest.webmanifest`, icon 192/512/maskable/apple-touch, `public/sw.js` offline network-first + versioned cache, `plugins/sw.client.ts`), SEO/OG (`usePageSeo`, `og-image.png` 1200x630, `robots.txt`, noindex play/room/screen), `useTrackEvent` (nuxt-gtag), `vercel.json` + `routeRules` security headers, `app/error.vue`, `utils/inAppBrowser.ts` (Zalo/Messenger fallback), `scripts/render-brand-assets.mjs`, README, 9 mục Backlog Polish. **Phase 3 Gate:** `npx vitest run` (122/122 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.

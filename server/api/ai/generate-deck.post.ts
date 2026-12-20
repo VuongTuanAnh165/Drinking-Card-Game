@@ -35,13 +35,21 @@ export default defineEventHandler(async (event) => {
   await verifyTurnstile(input.turnstileToken, ip, config.turnstileSecretKey)
 
   const device = consumeDeviceQuota(decodeDeviceCookie(getCookie(event, AI_COOKIE_NAME), secret, now), input.purpose, now)
-  const ipLeft = await consumeIpQuota(getAdminDb(), {
-    ip,
-    secret,
-    limit: AI_IP_DAILY_LIMIT,
-    now,
-    limitMessage: `Mạng Wi-Fi/4G này đã dùng hết ${AI_IP_DAILY_LIMIT} lượt AI hôm nay. Chơi tiếp bằng kho bài có sẵn nhé!`,
-  })
+  let ipLeft: number
+  try {
+    ipLeft = await consumeIpQuota(getAdminDb(), {
+      ip,
+      secret,
+      limit: AI_IP_DAILY_LIMIT,
+      now,
+      limitMessage: `Mạng Wi-Fi/4G này đã dùng hết ${AI_IP_DAILY_LIMIT} lượt AI hôm nay. Chơi tiếp bằng kho bài có sẵn nhé!`,
+    })
+  } catch (error) {
+    // 429 / 503 from our own checks pass through; raw Firestore/credential failures become a friendly 503
+    if (isError(error)) throw error
+    console.warn('[ai/generate-deck] firestore', error)
+    throw createError({ statusCode: 503, message: 'Máy chủ AI đang bận kết nối, thử lại sau ít phút. Bạn vẫn chơi tiếp bằng kho bài có sẵn nhé!' })
+  }
   // Signed only after the IP quota accepted the request, so a 429 there does not burn a device use
   setCookie(event, AI_COOKIE_NAME, encodeDeviceCookie(device, secret), {
     httpOnly: true,

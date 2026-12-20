@@ -9,6 +9,9 @@
       <div class="max-h-[70dvh] space-y-4 overflow-y-auto pb-4">
         <!-- Danh sách người chơi hiện tại -->
         <div class="space-y-2">
+          <p v-if="!canPause && players.length > 1" class="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            Bàn chỉ còn 2 người đang chơi nên không thể tạm nghỉ thêm — muốn dừng thì Đầu hàng hoặc Kết thúc ván.
+          </p>
           <div
             v-for="player in players"
             :key="player.id"
@@ -42,7 +45,9 @@
                 </button>
                 <button
                   type="button"
-                  class="min-h-12 rounded-xl border border-white/15 bg-white/5 px-2.5 text-xs font-bold text-amber-200"
+                  class="min-h-12 rounded-xl border border-white/15 bg-white/5 px-2.5 text-xs font-bold text-amber-200 disabled:opacity-40"
+                  :disabled="player.status === 'active' && !canPause"
+                  :title="player.status === 'active' && !canPause ? 'Bàn cần ít nhất 2 người đang chơi' : undefined"
                   @click="emit('togglePause', player.id)"
                 >
                   {{ player.status === 'paused' ? '▶ Quay lại' : '⏸ Tạm nghỉ' }}
@@ -130,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Player } from '~~/shared/types/game'
 
 const props = withDefaults(
@@ -146,6 +151,9 @@ const props = withDefaults(
   }>(),
   { allowAddLate: true, manageableUids: undefined, canEndGame: true },
 )
+
+// Mirrors canPausePlayer in the engine (min 2 active players at a multi-player table)
+const canPause = computed(() => props.players.filter((p) => p.status === 'active').length > 2)
 
 function canManage(uid: string): boolean {
   return !props.manageableUids || props.manageableUids.includes(uid)

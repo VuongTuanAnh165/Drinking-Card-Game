@@ -146,6 +146,22 @@ export function deckContentHash(deck: Pick<CustomDeck, 'name' | 'description' | 
   return (h >>> 0).toString(36)
 }
 
+/**
+ * Hash stored with an imported deck. A .json backup keeps its own sharedHash, so edits made before export
+ * still trigger the "changed since share" warning; a deck fetched by code is the shared version itself.
+ */
+export function importedSharedHash(
+  incoming: Pick<CustomDeck, 'shareCode' | 'sharedHash' | 'name' | 'description' | 'vibe' | 'cards'>,
+): string | undefined {
+  if (!incoming.shareCode) return undefined
+  return incoming.sharedHash ?? deckContentHash(incoming)
+}
+
+/** 18+ deck names stay hidden until this device confirmed the age gate. */
+export function deckDisplayName(deck: Pick<CustomDeck, 'name' | 'vibe'>, ageVerified: boolean): string {
+  return deck.vibe === 'spicy_18' && !ageVerified ? '🔞 Bộ bài 18+' : deck.name
+}
+
 /** A share code is reusable only while its Firestore doc lives (30 days from sharing). */
 export function isShareActive(deck: Pick<CustomDeck, 'shareCode' | 'sharedAt'>, now: number): boolean {
   return Boolean(deck.shareCode && deck.sharedAt && deck.sharedAt + SHARE_TTL_MS > now)

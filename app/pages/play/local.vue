@@ -23,7 +23,7 @@ import type { Card, Player } from '~~/shared/types/game'
 import { type ActionMode, getCardActionMode, getPickerSetup, getPrimaryActionLabel } from '~/utils/cardAction'
 
 
-useHead({ title: 'Bàn chơi 1 máy — LẬT KÈO' })
+usePageSeo({ title: 'Bàn chơi 1 máy — LẬT KÈO', description: SITE_DESCRIPTION, noindex: true })
 
 const router = useRouter()
 const toast = useToast()
@@ -396,7 +396,7 @@ onBeforeUnmount(() => {
 
     <!-- Bàn chơi -->
     <div v-else class="flex min-h-full flex-1 flex-col" :class="{ 'animate-shake': isShaking }">
-      <header class="flex items-center justify-between gap-2 px-3 pt-3">
+      <header class="flex items-center justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <NuxtLink
           to="/"
           aria-label="Về trang chủ (ván được lưu lại)"

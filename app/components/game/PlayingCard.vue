@@ -1,7 +1,7 @@
 <template>
   <div
     ref="gestureSurfaceRef"
-    class="relative mx-auto w-full max-w-[340px] select-none touch-none"
+    class="relative mx-auto w-full max-w-[min(340px,62dvh)] select-none touch-none"
     style="perspective: 1200px;"
   >
     <div

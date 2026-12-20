@@ -19,7 +19,11 @@ const isRoomMode = computed(() => route.query.mode === 'room')
 // Async chunk: Firebase is only downloaded once the room mode is actually shown
 const CreateRoomPanel = defineAsyncComponent(() => import('~/components/lobby/CreateRoomPanel.vue'))
 
-useHead({ title: () => (isRoomMode.value ? 'Tạo phòng nhiều máy — LẬT KÈO' : 'Bày bàn chơi — LẬT KÈO') })
+usePageSeo({
+  title: () => (isRoomMode.value ? 'Tạo phòng nhiều máy — LẬT KÈO' : 'Bày bàn chơi — LẬT KÈO'),
+  description:
+    "Chọn kiểu bàn (Bộ bài 4 cấp độ hoặc King's Cup 52 lá), thêm người chơi, chọn phạt có cồn hay không cồn rồi lật bài thôi!",
+})
 
 const router = useRouter()
 const gameStore = useGameStore()
@@ -130,6 +134,7 @@ async function startGame() {
       startError.value = 'Không đủ lá bài cho cấu hình này. Hãy đổi bộ lọc hoặc cấp độ khác nhé!'
       return
     }
+    useTrackEvent('game_start', { mode: 'local', table_type: config.value.tableType, vibe: config.value.vibe, players: players.value.length })
     await router.push('/play/local')
   } finally {
     isStarting.value = false
@@ -139,7 +144,7 @@ async function startGame() {
 
 <template>
   <section class="mx-auto flex w-full max-w-2xl flex-1 flex-col">
-    <header class="flex items-center justify-between gap-3 px-4 pt-4">
+    <header class="flex items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <NuxtLink
         to="/"
         class="inline-flex min-h-12 items-center rounded-2xl border border-white/15 bg-zinc-900/80 px-4 text-sm font-bold text-zinc-200"

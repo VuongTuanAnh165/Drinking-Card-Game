@@ -18,7 +18,7 @@
 
     <div
       v-if="isOpen"
-      class="absolute right-0 top-14 z-50 w-76 rounded-2xl border border-white/15 bg-zinc-950/95 p-4 shadow-2xl"
+      class="absolute right-0 top-14 z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-white/15 bg-zinc-950/95 p-4 shadow-2xl"
     >
       <div class="mb-3 flex items-center justify-between">
         <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">

@@ -86,8 +86,26 @@
       {{ exportError }}
     </p>
 
+    <!-- Zalo/Messenger in-app browsers ignore downloads: show the image to long-press save instead -->
+    <div
+      v-if="storyPreviewUrl"
+      class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/90 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+      role="dialog"
+      aria-label="Ảnh Story Bảng Phong Thần"
+    >
+      <p class="text-center text-sm font-bold text-white">📲 Nhấn giữ ảnh để lưu hoặc chia sẻ</p>
+      <img :src="storyPreviewUrl" alt="Ảnh Story Bảng Phong Thần" class="max-h-[75dvh] w-auto rounded-2xl shadow-2xl" />
+      <button
+        type="button"
+        class="min-h-12 rounded-2xl border border-white/20 bg-white/10 px-6 text-sm font-extrabold text-white"
+        @click="storyPreviewUrl = ''"
+      >
+        Đóng
+      </button>
+    </div>
+
     <!-- Cụm nút hành động -->
-    <div class="safe-bottom grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+    <div v-if="!viewOnly" class="safe-bottom grid grid-cols-1 gap-2.5 sm:grid-cols-3">
       <button
         type="button"
         class="min-h-13 rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 px-4 text-sm font-black text-zinc-950 shadow-lg transition active:translate-y-0.5 disabled:opacity-50"
@@ -182,6 +200,8 @@ const props = defineProps<{
   awards: readonly EndGameAward[]
   players: readonly Player[]
   finalNotice?: PendingPenaltyNotice | null
+  /** TV / livestream screen: nobody taps it, so the action buttons are hidden. */
+  viewOnly?: boolean
 }>()
 
 // 960px-tall story fits 5 award rows; extra quitters stay in the on-screen list
@@ -195,6 +215,7 @@ const emit = defineEmits<{
 const storyCardRef = ref<HTMLElement | null>(null)
 const isExporting = ref(false)
 const exportError = ref('')
+const storyPreviewUrl = ref('')
 
 async function exportStoryImage() {
   if (!storyCardRef.value || isExporting.value) return
@@ -224,6 +245,11 @@ async function exportStoryImage() {
         if (shareErr instanceof Error && shareErr.name === 'AbortError') return
         // Share sheet refused (e.g. gesture expired while rendering): fall back to download
       }
+    }
+
+    if (isInAppBrowser()) {
+      storyPreviewUrl.value = dataUrl
+      return
     }
 
     const link = document.createElement('a')

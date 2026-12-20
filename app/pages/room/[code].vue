@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useIntervalFn, useNow, useOnline } from '@vueuse/core'
+import { useIntervalFn, useNow, useOnline, useSessionStorage } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ActiveRulesBar from '~/components/game/ActiveRulesBar.vue'
 import EndGameAwards from '~/components/game/EndGameAwards.vue'
@@ -56,6 +56,7 @@ import {
   settleVote,
   turnRefOf,
 } from '~/utils/roomTurn'
+import { CardSchema } from '~~/shared/schemas/gameSchemas'
 import type { ActiveTimer, Card, Player, VoteSession } from '~~/shared/types/game'
 
 interface ShieldPrompt {
@@ -87,7 +88,11 @@ const firebaseRoom = useFirebaseRoom()
 const { room, uid, me, isHost, gameState, error, actionError, isLoading, isProcessing } = firebaseRoom
 
 const code = computed(() => String(route.params.code ?? '').toUpperCase())
-useHead({ title: () => `Phòng ${code.value} — LẬT KÈO` })
+usePageSeo({
+  title: () => `Phòng ${code.value} — LẬT KÈO`,
+  description: () => `Vào phòng ${code.value} chơi LẬT KÈO cùng hội bạn: chạm link là vào, không cần đăng ký.`,
+  noindex: true,
+})
 
 // ---------- Vào phòng ----------
 const needsProfile = ref(false)
@@ -176,7 +181,21 @@ const hotCooldownUntil = useState<number>('latkeo-ai-hot-cooldown', () => 0)
 const aiClock = useNow({ scheduler: (cb) => useIntervalFn(cb, 1000) })
 const hotCooldownLeft = computed(() => Math.max(0, Math.ceil((hotCooldownUntil.value - aiClock.value.getTime()) / 1000)))
 /** A hot card waits while a card is face up: injecting mid-turn would void that turn's pending actions. */
-const pendingHotCard = ref<Card | null>(null)
+// Kept per room in sessionStorage so an F5 on the host phone does not lose the AI card (re-validated on read)
+const pendingHotCard = useSessionStorage<Card | null>(() => `latkeo-hot-card-${code.value}`, null, {
+  initOnMounted: true,
+  serializer: {
+    read: (raw) => {
+      try {
+        const parsed = CardSchema.safeParse(JSON.parse(raw))
+        return parsed.success ? parsed.data : null
+      } catch {
+        return null
+      }
+    },
+    write: (value) => JSON.stringify(value),
+  },
+})
 
 function onLobbyAiCards(cards: Card[]) {
   void guard(async () => {
@@ -794,7 +813,10 @@ onBeforeUnmount(() => {
 
         <div class="mt-4 flex items-center justify-between">
           <p class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
-            Người chơi ({{ seatedPlayers.length }}/16)
+            Người chơi ({{ seatedPlayers.length }}) · {{ room.playerOrder.length }}/16 ghế
+            <span v-if="room.playerOrder.length > seatedPlayers.length" class="normal-case tracking-normal text-zinc-500">
+              (ghế đã rời vẫn giữ chỗ)
+            </span>
           </p>
           <button
             v-if="me"
