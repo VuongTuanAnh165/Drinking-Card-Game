@@ -15,8 +15,8 @@
 - [x] **Task 8** (`DONE`): Màn hình Chung TV / Livestream `/screen/[code]` *(Phase 2 Gate: typecheck + vitest + build)*
 
 ## Phase 3: AI 7 Bước Bất Tử, Custom Deck Studio Chia Sẻ 1 Chạm & Build Production
-- [ ] **Task 9** (`IN_PROGRESS`): Lá chắn Rate Limit 3 Lớp & AI Engine 7 Bước
-- [ ] **Task 10** (`PENDING`): Custom Deck Studio (`/studio`) & Chia sẻ Link/Mã 1 Chạm qua Zalo
+- [x] **Task 9** (`DONE`): Lá chắn Rate Limit 3 Lớp & AI Engine 7 Bước
+- [ ] **Task 10** (`IN_PROGRESS`): Custom Deck Studio (`/studio`) & Chia sẻ Link/Mã 1 Chạm qua Zalo
 - [ ] **Task 11** (`PENDING`): Tổng kiểm tra Chất lượng, SEO/OG, PWA & Production Build *(Phase 3 Gate: typecheck + vitest + build)*
 
 ---
@@ -28,6 +28,8 @@
 - Bộ đếm `n/16` ở lobby lệch với rules (ghế `quit` vẫn tính) → sửa câu hiển thị hoặc thu hồi ghế quit.
 - Ẩn nút "Chơi lại"/"Về nhà" của `EndGameAwards` trên màn TV.
 - `safe-area-inset-top` cho header khi chạy PWA standalone.
+- `pendingHotCard` ở phòng multiplayer mất khi F5 → lưu `sessionStorage` theo mã phòng.
+- Lỗi kết nối Firebase Admin ở `/api/ai/generate-deck` → trả 503 tiếng Việt thay vì 500 chung.
 
 ## Ghi chú Môi trường (Windows)
 - `npx vitest run` phải chạy với cwd chữ ổ đĩa **HOA** (`Set-Location 'D:\ca_nhan\Drinking-Card-Game'` trong PowerShell). Nếu mở từ `d:\` (thường), vitest nạp runner 2 lần và mọi suite báo `Cannot read properties of undefined (reading 'config')` — lỗi môi trường, không phải lỗi code.
@@ -41,3 +43,4 @@
 - **Task 6 (`VERDICT: PASS` — vòng 2, sau 1 lần REJECT)**: `server/utils/firebaseAdmin.ts`, `server/api/rooms/create.post.ts` (verifyIdToken + zod + `.create()` retry 3), `shared/utils/room.ts`, `app/utils/roomSync.ts`, `app/composables/useFirebaseRoom.ts`, `app/plugins/firebase.client.ts` (lazy), `firestore.rules`, `firebase.json`, `tests/roomInfra.test.ts`. Lệch đặc tả có chủ đích: sửa biểu thức Host Takeover (bản gốc chặn mọi ghi khi host offline), khóa deck sau lobby, takeover dự phòng khi lượt đứng 150s, chặn "vote ma". `npx vitest run` (61/61 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS. ⚠️ `firestore.rules` mới kiểm bằng suy luận — cần thử trên Rules Playground trước khi lên production.
 - **Task 7 (`VERDICT: PASS` — vòng 1)**: `pages/room/[code].vue` (lobby realtime, rejoin đúng ghế, bàn chơi đồng bộ, Skip AFK, Takeover có modal xác nhận, 9 trạng thái lỗi), `VoteModal.vue` (8s cục bộ theo voteId, Hòa là Phạt, công khai người bấm Phạt, Host Chốt nhanh), `ReactionOverlay.vue` (throttle 1.5s, Bézier), `QrInviteModal.vue`, `ProfileQuickForm.vue`, `CreateRoomPanel.vue` (async chunk), `utils/roomTurn.ts`, `utils/cardAction.ts`, `tests/roomTurn.test.ts`. Sửa bug Luật Vua/Cạ cứng dư 1 lượt ở multiplayer. `npx vitest run` (76/76 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.
 - **Task 8 (`VERDICT: PASS` — vòng 1)**: `pages/screen/[code].vue` (16:9 chỉ xem, Livestream Safe Overlay, BGM/SFX TV, `hasScreenAudio`), nhánh rules spectator chỉ đổi `hasScreenAudio`, Smart Audio Routing trên điện thoại, timer đồng bộ `startedAt`, ghế "ma" lobby, vote/timer làm mới `turnUpdatedAt`, `tests/phase2Gate.test.ts` (F5 giữa ván, 4 phiếu đồng thời, Cạ cứng rời bàn, Host takeover). **Phase 2 Gate:** `npx vitest run` (88/88 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.
+- **Task 9 (`VERDICT: PASS` — vòng 1)**: `server/utils/turnstile.ts`, `server/utils/rateLimit.ts` (HMAC cookie 5/ngày + cooldown 60s `hot_card`, `ai_quotas` IP-hash 15/ngày TTL 48h qua transaction), `server/utils/aiFallback.ts` (Gemini → Gemini Lite → Groq 120B → Groq 20B → OpenRouter → Zod Sanitizer → Static Smart Matcher, tổng < 8s), `server/api/ai/generate-deck.post.ts`, `AiPromptModal.vue` (Turnstile lazy, preview, Chế lại), AI chế bài đầu ván (1 máy + lobby phòng), ⚡ AI Chế Kèo Nóng (1 máy + host phòng), `tests/aiSchemaAndRateLimit.test.ts`. `npx vitest run` (102/102 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.

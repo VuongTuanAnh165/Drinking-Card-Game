@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import AiPromptModal from '~/components/lobby/AiPromptModal.vue'
 import ModeSelector from '~/components/lobby/ModeSelector.vue'
 import PlayerSetup from '~/components/lobby/PlayerSetup.vue'
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
@@ -10,7 +11,7 @@ import {
 } from '~/composables/useGameEngine'
 import { useGameStore } from '~/stores/gameStore'
 import { useUserLocalStore } from '~/stores/userLocalStore'
-import type { Player } from '~~/shared/types/game'
+import type { Card, Player } from '~~/shared/types/game'
 
 const route = useRoute()
 // /setup?mode=room: same table config, but the host creates a multiplayer room instead of listing players
@@ -59,6 +60,12 @@ const players = ref<Player[]>(
     : [],
 )
 const isStarting = ref(false)
+const isAiOpen = ref(false)
+// Optional AI opening cards (1-device); cleared when the vibe or table type changes so they always match the table
+const aiCards = ref<Card[]>([])
+watch(() => [config.value.vibe, config.value.tableType], () => {
+  aiCards.value = []
+})
 const startError = ref('')
 
 theme.value = config.value.tableType === 'kings_cup' ? 'kings_cup' : config.value.vibe
@@ -104,6 +111,7 @@ async function startGame() {
       },
       players: players.value,
       customCards: deck?.cards,
+      aiCards: config.value.tableType === 'deck' ? aiCards.value : undefined,
     })
     if (!gameStore.isPlaying) {
       startError.value = 'Không đủ lá bài cho cấu hình này. Hãy đổi bộ lọc hoặc cấp độ khác nhé!'
@@ -169,6 +177,45 @@ async function startGame() {
           </p>
           <PlayerSetup v-model="players" />
         </section>
+
+        <section
+          v-if="!isRoomMode && config.tableType === 'deck'"
+          class="rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3.5"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-xs font-semibold text-violet-100">
+              {{
+                aiCards.length
+                  ? `✨ ${aiCards.length} lá chế riêng cho hội mình sẽ ra đầu ván.`
+                  : '✨ Tùy chọn: kể chuyện của hội, AI chế thêm bài riêng (cần mạng).'
+              }}
+            </p>
+            <button
+              v-if="aiCards.length"
+              type="button"
+              class="min-h-12 shrink-0 rounded-xl border border-white/15 px-3 text-xs font-extrabold text-zinc-200"
+              @click="aiCards = []"
+            >
+              Bỏ
+            </button>
+            <button
+              v-else
+              type="button"
+              class="min-h-12 shrink-0 rounded-xl bg-violet-500 px-4 text-xs font-black text-white transition active:translate-y-0.5"
+              @click="isAiOpen = true"
+            >
+              AI chế bài
+            </button>
+          </div>
+        </section>
+        <AiPromptModal
+          v-if="!isRoomMode"
+          v-model:open="isAiOpen"
+          purpose="opening"
+          :vibe="config.vibe"
+          :player-names="players.map((p) => p.name)"
+          @accept="(cards: Card[]) => (aiCards = cards)"
+        />
       </div>
 
       <div

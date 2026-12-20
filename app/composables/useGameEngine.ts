@@ -229,7 +229,9 @@ export function createInitialGameState(params: CreateInitialGameParams): GameSta
 }
 
 export function resolveCurrentCard(state: GameState): ResolvedCardView | null {
-  const hotCard = state.hotCardsQueue[0]
+  // A hot card queued while a deck card is face up waits for the next draw instead of replacing it
+  const hotCard =
+    state.isCardFlipped && !state.lastTurnPlayedHotCard ? undefined : state.hotCardsQueue[0]
   const isHotCard = Boolean(hotCard)
   const card = hotCard ?? state.deck[state.currentCardIndex]
   if (!card) return null

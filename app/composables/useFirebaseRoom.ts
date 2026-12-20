@@ -13,7 +13,7 @@ import {
 } from 'firebase/firestore'
 import type { z } from 'zod'
 import type { FirebaseClient } from '~/plugins/firebase.client'
-import type { GameRoom, Player } from '~~/shared/types/game'
+import type { Card, GameRoom, Player } from '~~/shared/types/game'
 import { HostProfileInputSchema, type RoomCreateInputSchema } from '~~/shared/schemas/gameSchemas'
 import { ROOM_CODE_REGEX } from '~~/shared/utils/room'
 import { createId } from '~/utils/createId'
@@ -331,6 +331,13 @@ export function useFirebaseRoom() {
     })
   }
 
+  /** Host only, lobby only (rules freeze aiCards once the game starts): AI opening cards for every device's deck. */
+  function setLobbyAiCards(cards: Card[]): Promise<boolean> {
+    return transact((current) =>
+      current.hostId === uid.value && current.status === 'lobby' ? { aiCards: cards, updatedAt: Date.now() } : {},
+    )
+  }
+
   function skipAfkTurn(): Promise<boolean> {
     return transact((current) =>
       canSkipAfk(current, uid.value, Date.now())
@@ -432,6 +439,7 @@ export function useFirebaseRoom() {
     leave,
     applyAction,
     startGame,
+    setLobbyAiCards,
     skipAfkTurn,
     takeoverHost,
     castVote,

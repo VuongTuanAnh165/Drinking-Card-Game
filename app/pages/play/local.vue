@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useIntervalFn, useNow } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ActiveRulesBar from '~/components/game/ActiveRulesBar.vue'
 import EndGameAwards from '~/components/game/EndGameAwards.vue'
@@ -11,13 +12,14 @@ import PlayingCard from '~/components/game/PlayingCard.vue'
 import ShieldPromptModal from '~/components/game/ShieldPromptModal.vue'
 import TimerOverlay from '~/components/game/TimerOverlay.vue'
 import TurnInterstitial from '~/components/game/TurnInterstitial.vue'
+import AiPromptModal from '~/components/lobby/AiPromptModal.vue'
 import AudioController from '~/components/ui/AudioController.vue'
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
 import { createPlayerEntity, getOrderedPlayers } from '~/composables/useGameEngine'
 import { useSoundAndHaptics } from '~/composables/useSoundAndHaptics'
 import { useGameStore } from '~/stores/gameStore'
 import { useUserLocalStore } from '~/stores/userLocalStore'
-import type { Player } from '~~/shared/types/game'
+import type { Card, Player } from '~~/shared/types/game'
 import { type ActionMode, getCardActionMode, getPickerSetup, getPrimaryActionLabel } from '~/utils/cardAction'
 
 
@@ -40,6 +42,10 @@ const isDrawerOpen = ref(false)
 const isVoteOpen = ref(false)
 const isBombPickerOpen = ref(false)
 const isShaking = ref(false)
+const isHotAiOpen = ref(false)
+const hotCooldownUntil = useState<number>('latkeo-ai-hot-cooldown', () => 0)
+const clock = useNow({ scheduler: (cb) => useIntervalFn(cb, 1000) })
+const hotCooldownLeft = computed(() => Math.max(0, Math.ceil((hotCooldownUntil.value - clock.value.getTime()) / 1000)))
 
 // Drunk-proof lock: swallows the second tap of a double tap across every turn-changing button
 const isActionLocked = ref(false)
@@ -88,7 +94,8 @@ const isAnyModalOpen = computed(
     Boolean(gameStore.pendingShieldPrompt) ||
     isVoteOpen.value ||
     isBombPickerOpen.value ||
-    isDrawerOpen.value,
+    isDrawerOpen.value ||
+    isHotAiOpen.value,
 )
 
 const kingsCupDrawnCards = computed(() =>
@@ -202,6 +209,13 @@ function onVoteConfirm(votes: Record<string, 'pass' | 'fail'>) {
 function onAddLate(payload: Pick<Player, 'name' | 'avatar' | 'gender' | 'isNonAlcohol'>) {
   gameStore.addPlayerMidGame({ ...payload, customPenaltyText: undefined })
   toast.add({ title: `🥳 ${payload.name} đã vào bàn!`, color: 'success' })
+}
+
+function onHotCard(cards: Card[]) {
+  const card = cards[0]
+  if (!card) return
+  gameStore.pushHotAiCard(card)
+  toast.add({ title: '⚡ Kèo nóng đã vào bàn!', description: 'Lượt rút kế tiếp sẽ trúng kèo này.', color: 'warning' })
 }
 
 function onEndGame() {
@@ -448,6 +462,15 @@ onBeforeUnmount(() => {
 
       <!-- Vùng thao tác 1/3 dưới -->
       <div class="space-y-2.5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <button
+          v-if="!isKingsCup"
+          type="button"
+          class="mx-auto flex min-h-12 items-center rounded-full border border-amber-400/40 bg-amber-500/10 px-4 text-xs font-extrabold text-amber-100 transition active:translate-y-0.5 disabled:opacity-50"
+          :disabled="hotCooldownLeft > 0"
+          @click="isHotAiOpen = true"
+        >
+          {{ hotCooldownLeft > 0 ? `⚡ Kèo nóng hồi chiêu ${hotCooldownLeft}s` : '⚡ AI Chế Kèo Nóng' }}
+        </button>
         <TimerOverlay
           v-if="showTimer"
           :key="`timer-${game.currentCardIndex}`"
@@ -544,6 +567,15 @@ onBeforeUnmount(() => {
         :players="gameStore.orderedPlayers"
         @confirm="onVoteConfirm"
         @cancel="isVoteOpen = false"
+      />
+
+      <AiPromptModal
+        v-if="!isKingsCup"
+        v-model:open="isHotAiOpen"
+        purpose="hot_card"
+        :vibe="game.config.vibe"
+        :player-names="gameStore.activePlayers.map((p) => p.name)"
+        @accept="onHotCard"
       />
 
       <PlayerDrawer

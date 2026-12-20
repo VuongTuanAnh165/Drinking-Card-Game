@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useOnline } from '@vueuse/core'
+import { useIntervalFn, useNow, useOnline } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ActiveRulesBar from '~/components/game/ActiveRulesBar.vue'
 import EndGameAwards from '~/components/game/EndGameAwards.vue'
@@ -12,6 +12,7 @@ import ReactionOverlay from '~/components/game/ReactionOverlay.vue'
 import ShieldPromptModal from '~/components/game/ShieldPromptModal.vue'
 import TimerOverlay from '~/components/game/TimerOverlay.vue'
 import VoteModal from '~/components/game/VoteModal.vue'
+import AiPromptModal from '~/components/lobby/AiPromptModal.vue'
 import ProfileQuickForm from '~/components/lobby/ProfileQuickForm.vue'
 import QrInviteModal from '~/components/lobby/QrInviteModal.vue'
 import AudioController from '~/components/ui/AudioController.vue'
@@ -29,6 +30,7 @@ import {
   getActiveOrderedPlayers,
   getNextTurnUid,
   getOrderedPlayers,
+  injectHotCard,
   nextShieldHolderUid,
   quitPlayer,
   resolveCurrentCard,
@@ -54,7 +56,7 @@ import {
   settleVote,
   turnRefOf,
 } from '~/utils/roomTurn'
-import type { ActiveTimer, Player, VoteSession } from '~~/shared/types/game'
+import type { ActiveTimer, Card, Player, VoteSession } from '~~/shared/types/game'
 
 interface ShieldPrompt {
   holderUid: string
@@ -167,6 +169,43 @@ const configSummary = computed(() => {
   return `${VIBE_LABEL[config.vibe] ?? config.vibe} · ${config.deckSize} lá`
 })
 
+// ---------- AI (Host only) ----------
+const isLobbyAiOpen = ref(false)
+const isHotAiOpen = ref(false)
+const hotCooldownUntil = useState<number>('latkeo-ai-hot-cooldown', () => 0)
+const aiClock = useNow({ scheduler: (cb) => useIntervalFn(cb, 1000) })
+const hotCooldownLeft = computed(() => Math.max(0, Math.ceil((hotCooldownUntil.value - aiClock.value.getTime()) / 1000)))
+/** A hot card waits while a card is face up: injecting mid-turn would void that turn's pending actions. */
+const pendingHotCard = ref<Card | null>(null)
+
+function onLobbyAiCards(cards: Card[]) {
+  void guard(async () => {
+    const ok = await firebaseRoom.setLobbyAiCards(cards)
+    if (ok && cards.length) toast.add({ title: `✨ ${cards.length} lá chế riêng đã vào bộ bài của phòng`, color: 'success' })
+  })
+}
+
+async function flushHotCard() {
+  const card = pendingHotCard.value
+  const state = gameState.value
+  if (!card || !isHost.value || !state || state.status !== 'playing' || state.isCardFlipped || isProcessing.value) return
+  const ok = await firebaseRoom.applyAction((s) => (s.status === 'playing' && !s.isCardFlipped ? injectHotCard(s, card) : s))
+  if (ok) {
+    pendingHotCard.value = null
+    toast.add({ title: '⚡ Kèo nóng đã vào bàn!', description: 'Lượt rút kế tiếp sẽ trúng kèo này.', color: 'warning' })
+  }
+}
+
+function onHotCard(cards: Card[]) {
+  const card = cards[0]
+  if (!card) return
+  pendingHotCard.value = card
+  if (gameState.value?.isCardFlipped) toast.add({ title: '⚡ Kèo nóng sẽ vào bàn ngay khi lượt này chốt xong', color: 'neutral' })
+  void flushHotCard()
+}
+
+watch(() => [gameState.value?.isCardFlipped, gameState.value?.status, isProcessing.value], () => void flushHotCard())
+
 async function onStartGame() {
   if (activePlayers.value.length < 2) return
   await unlockAudio()
@@ -252,7 +291,8 @@ const isAnyModalOpen = computed(
     pendingRule.value ||
     Boolean(shieldPrompt.value) ||
     Boolean(activeVote.value) ||
-    isDrawerOpen.value,
+    isDrawerOpen.value ||
+    isHotAiOpen.value,
 )
 const waitingText = computed(() => {
   const name = currentPlayer.value ? `${currentPlayer.value.avatar} ${currentPlayer.value.name}` : 'người chơi'
@@ -826,6 +866,35 @@ onBeforeUnmount(() => {
           >
             👑 Chủ phòng vắng mặt — Giữ phòng giúp
           </button>
+          <div
+            v-if="isHost && room.config.tableType === 'deck'"
+            class="flex items-center justify-between gap-3 rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3"
+          >
+            <p class="text-xs font-semibold text-violet-100">
+              {{
+                room.aiCards.length
+                  ? `✨ ${room.aiCards.length} lá AI chế riêng sẽ ra đầu ván.`
+                  : '✨ Tùy chọn: kể chuyện của hội, AI chế thêm bài riêng.'
+              }}
+            </p>
+            <button
+              v-if="room.aiCards.length"
+              type="button"
+              class="min-h-12 shrink-0 rounded-xl border border-white/15 px-3 text-xs font-extrabold text-zinc-200 disabled:opacity-50"
+              :disabled="isProcessing || isActionLocked"
+              @click="onLobbyAiCards([])"
+            >
+              Bỏ
+            </button>
+            <button
+              v-else
+              type="button"
+              class="min-h-12 shrink-0 rounded-xl bg-violet-500 px-4 text-xs font-black text-white transition active:translate-y-0.5"
+              @click="isLobbyAiOpen = true"
+            >
+              AI chế bài
+            </button>
+          </div>
           <button
             v-if="isHost"
             type="button"
@@ -964,6 +1033,22 @@ onBeforeUnmount(() => {
           <ReactionOverlay :last-reaction="room.lastReaction" :disabled="!me" @send="onReaction" />
 
           <button
+            v-if="isHost && !isKingsCup"
+            type="button"
+            class="mx-auto flex min-h-12 items-center rounded-full border border-amber-400/40 bg-amber-500/10 px-4 text-xs font-extrabold text-amber-100 transition active:translate-y-0.5 disabled:opacity-50"
+            :disabled="hotCooldownLeft > 0 || Boolean(pendingHotCard)"
+            @click="isHotAiOpen = true"
+          >
+            {{
+              pendingHotCard
+                ? '⚡ Kèo nóng đang chờ lượt tới...'
+                : hotCooldownLeft > 0
+                  ? `⚡ Kèo nóng hồi chiêu ${hotCooldownLeft}s`
+                  : '⚡ AI Chế Kèo Nóng'
+            }}
+          </button>
+
+          <button
             v-if="firebaseRoom.canSkipAfk.value"
             type="button"
             class="min-h-12 w-full rounded-2xl border border-amber-400/50 bg-amber-500/15 text-xs font-extrabold text-amber-100 disabled:opacity-50"
@@ -1098,6 +1183,16 @@ onBeforeUnmount(() => {
       </section>
 
       <QrInviteModal v-if="room" v-model:open="isQrOpen" :code="room.id" />
+
+      <AiPromptModal
+        v-if="room && isHost && room.config.tableType === 'deck'"
+        :open="phase === 'lobby' ? isLobbyAiOpen : isHotAiOpen"
+        :purpose="phase === 'lobby' ? 'opening' : 'hot_card'"
+        :vibe="room.config.vibe"
+        :player-names="seatedPlayers.map((p) => p.name)"
+        @update:open="(val: boolean) => (phase === 'lobby' ? (isLobbyAiOpen = val) : (isHotAiOpen = val))"
+        @accept="(cards: Card[]) => (phase === 'lobby' ? onLobbyAiCards(cards) : onHotCard(cards))"
+      />
 
       <UModal
         :open="isTakeoverOpen"
