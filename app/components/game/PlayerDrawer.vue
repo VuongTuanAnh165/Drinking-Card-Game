@@ -2,7 +2,7 @@
   <UDrawer
     :open="open"
     title="Quản lý Bàn tiệc"
-    description="Thêm người đến muộn, tạm nghỉ, đổi chế độ không cồn hoặc rút lui."
+    :description="allowAddLate ? 'Thêm người đến muộn, tạm nghỉ, đổi chế độ không cồn hoặc rút lui.' : 'Tạm nghỉ, đổi chế độ không cồn hoặc rút lui.'"
     @update:open="(val: boolean) => emit('update:open', val)"
   >
     <template #body>
@@ -31,7 +31,7 @@
                 </div>
               </div>
 
-              <div v-if="player.status !== 'quit'" class="flex flex-wrap items-center gap-1.5">
+              <div v-if="player.status !== 'quit' && canManage(player.id)" class="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   class="min-h-12 rounded-xl border bg-white/5 px-2.5 text-xs font-bold"
@@ -63,7 +63,7 @@
             </div>
 
             <input
-              v-if="player.status !== 'quit' && player.isNonAlcohol"
+              v-if="player.status !== 'quit' && player.isNonAlcohol && canManage(player.id)"
               :value="player.customPenaltyText ?? ''"
               type="text"
               maxlength="80"
@@ -75,7 +75,7 @@
         </div>
 
         <!-- Thêm người đến muộn -->
-        <div class="space-y-2 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-3">
+        <div v-if="allowAddLate" class="space-y-2 rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-3">
           <p class="text-xs font-extrabold uppercase tracking-wider text-cyan-200">
             + Thêm người đến muộn
           </p>
@@ -117,6 +117,7 @@
 
         <!-- Kết thúc sớm để xem Bảng Phong Thần -->
         <button
+          v-if="canEndGame"
           type="button"
           class="min-h-12 w-full rounded-xl border border-amber-400/40 bg-amber-500/15 text-sm font-extrabold text-amber-200 transition active:translate-y-0.5"
           @click="emit('endGame')"
@@ -132,11 +133,23 @@
 import { ref, watch } from 'vue'
 import type { Player } from '~~/shared/types/game'
 
-const props = defineProps<{
-  open: boolean
-  players: readonly Player[]
-  currentTurnUid: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    players: readonly Player[]
+    currentTurnUid: string
+    /** Multiplayer: seats join from their own phone, so the late-comer form is hidden. */
+    allowAddLate?: boolean
+    /** Multiplayer: who this device may pause/quit/edit (self, or everyone for the host). Omitted = everyone. */
+    manageableUids?: readonly string[]
+    canEndGame?: boolean
+  }>(),
+  { allowAddLate: true, manageableUids: undefined, canEndGame: true },
+)
+
+function canManage(uid: string): boolean {
+  return !props.manageableUids || props.manageableUids.includes(uid)
+}
 
 const emit = defineEmits<{
   'update:open': [value: boolean]

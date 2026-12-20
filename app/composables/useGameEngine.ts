@@ -286,6 +286,77 @@ export function flipCurrentCard(state: GameState): GameState {
   }
 }
 
+/**
+ * Flip plus the effects that land the moment a card is revealed (Luật ngầm pin, Khiên, Đảo chiều).
+ * Shared by 1-device play and multiplayer so every device applies exactly the same transition.
+ */
+export function revealCurrentCard(state: GameState): GameState {
+  const flipped = flipCurrentCard(state)
+  if (flipped === state) return state
+  const resolved = resolveCurrentCard(flipped)
+  const card = resolved?.card
+  if (!resolved || !card) return flipped
+  if (card.type === 'global_rule' && card.rank !== 'J') {
+    return withFreshEffects(
+      flipped,
+      addActiveRule(flipped, {
+        cardId: card.id,
+        title: resolved.resolvedTitle,
+        text: resolved.resolvedContent,
+        authorName: flipped.playersMap[flipped.currentTurnUid]?.name,
+        durationTurns: card.durationTurns ?? 4,
+      }),
+    )
+  }
+  if (card.type === 'function' && (card.functionEffect === 'shield' || card.functionEffect === 'reverse')) {
+    return applyFunctionCardEffect(flipped, card)
+  }
+  return flipped
+}
+
+/** Card done successfully: only a real truth/dare counts for "Liều Ăn Nhiều"; then the turn moves on. */
+export function completeTurnSuccess(state: GameState): GameState {
+  const card = resolveCurrentCard(state)?.card
+  const isRealTask = Boolean(card && (card.type === 'truth' || card.type === 'dare') && !card.kingsCupAction)
+  return advanceTurn(isRealTask ? markTaskCompleted(state, state.currentTurnUid) : state)
+}
+
+/** Cạ cứng chosen (lá 8 / thẻ soulmate): link the pair, then move on. */
+export function confirmMateState(state: GameState, mateUid: string): GameState {
+  const card = resolveCurrentCard(state)?.card
+  const linked = card ? withFreshEffects(state, applyFunctionCardEffect(state, card, mateUid)) : state
+  return advanceTurn(linked)
+}
+
+/** Luật Vua (lá J) written by the player on turn: pin it for 5 turns, then move on. */
+export function confirmRuleState(state: GameState, title: string, text: string): GameState {
+  const card = resolveCurrentCard(state)?.card
+  return advanceTurn(
+    withFreshEffects(
+      state,
+      addActiveRule(state, {
+        cardId: card?.id ?? 'kc-J',
+        title: title || 'Luật Vua',
+        text,
+        authorName: state.playersMap[state.currentTurnUid]?.name,
+        durationTurns: 5,
+      }),
+    ),
+  )
+}
+
+/** Next shield holder about to be hit (direct targets + Cạ cứng buddies) who has not been asked yet. */
+export function nextShieldHolderUid(
+  state: GameState,
+  targetUids: readonly string[],
+  exemptUids: readonly string[],
+  askedUids: readonly string[],
+): string | null {
+  const linked = getLinkedPenaltyUids(state, targetUids, exemptUids)
+  const candidates = [...targetUids, ...linked].filter((uid) => !askedUids.includes(uid))
+  return getShieldHoldersFromTargets(state, candidates)[0]?.id ?? null
+}
+
 export function getShieldHoldersFromTargets(
   state: GameState,
   targetUids: readonly string[],

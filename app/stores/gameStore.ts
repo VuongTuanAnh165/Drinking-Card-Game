@@ -5,29 +5,28 @@ import {
   type GameState,
   type LocalGameConfig,
   type ResolvedCardView,
-  addActiveRule,
   addLatePlayer,
   advanceTurn,
-  applyFunctionCardEffect,
   applyPenalties,
+  completeTurnSuccess,
   computeEndGameAwards,
+  confirmMateState,
+  confirmRuleState,
   consumePlayerShield,
   createInitialGameState,
   createPlayerEntity,
-  flipCurrentCard,
   getActiveOrderedPlayers,
-  getLinkedPenaltyUids,
   getNextTurnUid,
   getOrderedPlayers,
-  getShieldHoldersFromTargets,
   injectHotCard,
   markTaskCompleted,
+  nextShieldHolderUid,
   quitPlayer,
   recordVoteOutcome,
   resolveCurrentCard,
+  revealCurrentCard,
   togglePausePlayer,
   updatePlayerDrinkPreference,
-  withFreshEffects,
 } from '~/composables/useGameEngine'
 import { resolvePlayerPenalty } from '~/data/penalties'
 import { clientLocalStorage, useUserLocalStore } from '~/stores/userLocalStore'
@@ -140,36 +139,17 @@ export const useGameStore = defineStore('game', {
       this.isProcessing = true
       this.lastPenaltyNotice = null
       try {
-        const prevKings = this.game.kingsCupDrawnKings
-        const nextGame = flipCurrentCard(this.game)
+        const prev = this.game
+        const nextGame = revealCurrentCard(prev)
         this.game = nextGame
 
-        if (nextGame.kingsCupDrawnKings === 4 && prevKings < 4) {
+        if (nextGame.kingsCupDrawnKings === 4 && prev.kingsCupDrawnKings < 4) {
           this.lastKingsCupExplosionAt = Date.now()
         }
+        if (nextGame.turnDirection !== prev.turnDirection) this.lastReversedAt = Date.now()
 
         const resolved = resolveCurrentCard(nextGame)
-        if (resolved) {
-          const userStore = useUserLocalStore()
-          userStore.recordPlayedCards([resolved.card.id])
-
-          if (resolved.card.type === 'global_rule' && resolved.card.rank !== 'J') {
-            this.game = withFreshEffects(nextGame, addActiveRule(nextGame, {
-              cardId: resolved.card.id,
-              title: resolved.resolvedTitle,
-              text: resolved.resolvedContent,
-              authorName: this.currentPlayer?.name,
-              durationTurns: resolved.card.durationTurns ?? 4,
-            }))
-          } else if (resolved.card.type === 'function') {
-            if (resolved.card.functionEffect === 'shield') {
-              this.game = applyFunctionCardEffect(nextGame, resolved.card)
-            } else if (resolved.card.functionEffect === 'reverse') {
-              this.game = applyFunctionCardEffect(nextGame, resolved.card)
-              this.lastReversedAt = Date.now()
-            }
-          }
-        }
+        if (resolved) useUserLocalStore().recordPlayedCards([resolved.card.id])
       } finally {
         this.isProcessing = false
       }
@@ -196,12 +176,7 @@ export const useGameStore = defineStore('game', {
 
       this.isProcessing = true
       try {
-        // Only a real truth/dare counts for "Liều Ăn Nhiều"; read-only rules, function cards, K 1–3 do not
-        const card = resolved.card
-        const isRealTask = (card.type === 'truth' || card.type === 'dare') && !card.kingsCupAction
-        this.finishTurnInternal(
-          isRealTask ? markTaskCompleted(this.game, this.game.currentTurnUid) : this.game,
-        )
+        this.applyAdvancedTurn(completeTurnSuccess(this.game))
       } finally {
         this.isProcessing = false
       }
@@ -215,15 +190,13 @@ export const useGameStore = defineStore('game', {
     // Asks every shield holder about to be hit (direct targets and Cạ cứng buddies), one at a time
     askNextShieldOrCommit(targetUids: string[], exemptUids: string[], askedUids: string[]) {
       if (!this.game) return
-      const linked = getLinkedPenaltyUids(this.game, targetUids, exemptUids)
-      const candidates = [...targetUids, ...linked].filter((uid) => !askedUids.includes(uid))
-      const holder = getShieldHoldersFromTargets(this.game, candidates)[0]
-      if (holder) {
+      const holderUid = nextShieldHolderUid(this.game, targetUids, exemptUids, askedUids)
+      if (holderUid) {
         this.pendingShieldPrompt = {
-          holderUid: holder.id,
+          holderUid,
           targetUids,
           exemptUids,
-          askedUids: [...askedUids, holder.id],
+          askedUids: [...askedUids, holderUid],
         }
         return
       }
@@ -296,32 +269,12 @@ export const useGameStore = defineStore('game', {
 
     confirmMateSelection(mateUid: string) {
       if (!this.game) return
-      const resolved = resolveCurrentCard(this.game)
-      if (resolved) {
-        this.game = withFreshEffects(
-          this.game,
-          applyFunctionCardEffect(this.game, resolved.card, mateUid),
-        )
-      }
-      this.pendingMatePicker = false
-      this.finishTurnInternal(this.game)
+      this.applyAdvancedTurn(confirmMateState(this.game, mateUid))
     },
 
     confirmKingRule(title: string, text: string) {
       if (!this.game) return
-      const resolved = resolveCurrentCard(this.game)
-      this.game = withFreshEffects(
-        this.game,
-        addActiveRule(this.game, {
-          cardId: resolved?.card.id ?? 'kc-J',
-          title: title || 'Luật Vua',
-          text,
-          authorName: this.currentPlayer?.name,
-          durationTurns: 5,
-        }),
-      )
-      this.pendingKingRuleModal = false
-      this.finishTurnInternal(this.game)
+      this.applyAdvancedTurn(confirmRuleState(this.game, title, text))
     },
 
     confirmGroupPenalty(loserUids: readonly string[]) {
@@ -334,7 +287,10 @@ export const useGameStore = defineStore('game', {
     },
 
     finishTurnInternal(nextGame: GameState) {
-      const advanced = advanceTurn(nextGame)
+      this.applyAdvancedTurn(advanceTurn(nextGame))
+    },
+
+    applyAdvancedTurn(advanced: GameState) {
       this.game = advanced
       this.pendingGroupPicker = false
       this.pendingMatePicker = false

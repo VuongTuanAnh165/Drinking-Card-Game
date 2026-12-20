@@ -18,8 +18,8 @@ import { useSoundAndHaptics } from '~/composables/useSoundAndHaptics'
 import { useGameStore } from '~/stores/gameStore'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import type { Player } from '~~/shared/types/game'
+import { type ActionMode, getCardActionMode, getPickerSetup, getPrimaryActionLabel } from '~/utils/cardAction'
 
-type ActionMode = 'task' | 'vote' | 'picker' | 'mate' | 'rule' | 'self' | 'king' | 'bomb' | 'info'
 
 useHead({ title: 'Bàn chơi 1 máy — LẬT KÈO' })
 
@@ -55,59 +55,13 @@ function guard(fn: () => void) {
   }
 }
 
-const actionMode = computed<ActionMode>(() => {
-  const card = resolved.value?.card
-  if (!card) return 'info'
-  switch (card.kingsCupAction) {
-    case 'self':
-      return 'self'
-    case 'king_cup':
-      return 'king'
-    case 'mate':
-      return 'mate'
-    case 'new_rule':
-      return 'rule'
-    case 'question_master':
-      return 'info'
-    case 'everyone':
-    case 'guys':
-    case 'girls':
-    case 'pick_one':
-      return 'picker'
-  }
-  if (card.type === 'time_bomb') return 'bomb'
-  if (card.type === 'group' || card.type === 'duel') return 'picker'
-  if (card.functionEffect === 'soulmate') return 'mate'
-  if (card.type === 'function' || card.type === 'global_rule') return 'info'
-  return card.requiresVote ? 'vote' : 'task'
-})
+const actionMode = computed<ActionMode>(() => getCardActionMode(resolved.value?.card))
 
 const isKingExplosion = computed(
   () => actionMode.value === 'king' && (game.value?.kingsCupDrawnKings ?? 0) >= 4,
 )
 
-const primaryLabel = computed(() => {
-  switch (actionMode.value) {
-    case 'task':
-      return '✓ Hoàn thành kèo'
-    case 'vote':
-      return '🗳️ Cả bàn chấm điểm'
-    case 'picker':
-      return '👉 Chốt người chịu phạt'
-    case 'mate':
-      return '🔗 Chọn Cạ cứng'
-    case 'rule':
-      return '👑 Đặt Luật Vua'
-    case 'self':
-      return '🍻 Nhận phạt & qua lượt'
-    case 'king':
-      return isKingExplosion.value ? '💥 Uống cạn Cốc Vua!' : '🏆 Rót thêm vào Cốc Vua'
-    case 'bomb':
-      return '💣 Bom nổ ở tay ai?'
-    default:
-      return 'Đã rõ — Qua lượt ➜'
-  }
-})
+const primaryLabel = computed(() => getPrimaryActionLabel(actionMode.value, isKingExplosion.value))
 
 const canTakePenalty = computed(() => actionMode.value === 'task' || actionMode.value === 'vote')
 
@@ -116,39 +70,9 @@ const showTimer = computed(
   () => Boolean(game.value?.isCardFlipped) && (timerSeconds.value > 0 || actionMode.value === 'bomb'),
 )
 
-const pickerSingleSelect = computed(() => {
-  const card = resolved.value?.card
-  return isBombPickerOpen.value || card?.type === 'duel' || card?.kingsCupAction === 'pick_one'
-})
-
-const pickerPreselected = computed(() => {
-  const action = resolved.value?.card.kingsCupAction
-  const active = gameStore.activePlayers
-  if (isBombPickerOpen.value) return []
-  if (action === 'everyone') return active.map((p) => p.id)
-  if (action === 'guys') return active.filter((p) => p.gender === 'male').map((p) => p.id)
-  if (action === 'girls') return active.filter((p) => p.gender === 'female').map((p) => p.id)
-  return []
-})
-
-const pickerTitle = computed(() => {
-  if (isBombPickerOpen.value) return '💣 Bom nổ ở tay ai?'
-  const action = resolved.value?.card.kingsCupAction
-  if (action === 'everyone') return '🌊 Thác Đổ — cả bàn cùng uống'
-  if (action === 'guys') return '🧔 Anh Em chịu phạt'
-  if (action === 'girls') return '👩 Chị Em chịu phạt'
-  return ''
-})
-
-const pickerDescription = computed(() => {
-  if (isBombPickerOpen.value) return 'Người đang cầm máy lúc bom nổ phải chịu phạt.'
-  const action = resolved.value?.card.kingsCupAction
-  if (action === 'guys' || action === 'girls') {
-    return 'Đã tự chọn theo giới tính. Chạm để thêm/bớt nếu cần.'
-  }
-  if (action === 'everyone') return 'Đã chọn sẵn cả bàn. Bỏ chọn ai được miễn rồi chốt.'
-  return ''
-})
+const pickerSetup = computed(() =>
+  getPickerSetup(resolved.value?.card, gameStore.activePlayers, isBombPickerOpen.value),
+)
 
 const shieldHolder = computed<Player | null>(() => {
   const prompt = gameStore.pendingShieldPrompt
@@ -592,10 +516,10 @@ onBeforeUnmount(() => {
       <GroupPenaltyPicker
         :open="gameStore.pendingGroupPicker || isBombPickerOpen"
         :players="gameStore.orderedPlayers"
-        :single-select="pickerSingleSelect"
-        :preselected-uids="pickerPreselected"
-        :title="pickerTitle"
-        :description="pickerDescription"
+        :single-select="pickerSetup.singleSelect"
+        :preselected-uids="pickerSetup.preselectedUids"
+        :title="pickerSetup.title"
+        :description="pickerSetup.description"
         @confirm="onPickerConfirm"
       />
 

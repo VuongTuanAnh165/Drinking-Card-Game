@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import ModeSelector from '~/components/lobby/ModeSelector.vue'
 import PlayerSetup from '~/components/lobby/PlayerSetup.vue'
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
@@ -12,7 +12,13 @@ import { useGameStore } from '~/stores/gameStore'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import type { Player } from '~~/shared/types/game'
 
-useHead({ title: 'Bày bàn chơi — LẬT KÈO' })
+const route = useRoute()
+// /setup?mode=room: same table config, but the host creates a multiplayer room instead of listing players
+const isRoomMode = computed(() => route.query.mode === 'room')
+// Async chunk: Firebase is only downloaded once the room mode is actually shown
+const CreateRoomPanel = defineAsyncComponent(() => import('~/components/lobby/CreateRoomPanel.vue'))
+
+useHead({ title: () => (isRoomMode.value ? 'Tạo phòng nhiều máy — LẬT KÈO' : 'Bày bàn chơi — LẬT KÈO') })
 
 const router = useRouter()
 const gameStore = useGameStore()
@@ -63,14 +69,17 @@ const selectedCustomDeck = computed(() =>
     : undefined,
 )
 
+const ageError = computed(() =>
+  config.value.tableType === 'deck' && config.value.vibe === 'spicy_18' && !userStore.ageVerified
+    ? 'Chế độ 18+ cần xác nhận độ tuổi trước khi vào bàn.'
+    : '',
+)
+
 const validationError = computed(() => {
   if (players.value.length < 2) {
     return `Cần ít nhất 2 người chơi (đang có ${players.value.length}).`
   }
-  if (config.value.tableType === 'deck' && config.value.vibe === 'spicy_18' && !userStore.ageVerified) {
-    return 'Chế độ 18+ cần xác nhận độ tuổi trước khi vào bàn.'
-  }
-  return ''
+  return ageError.value
 })
 
 const startLabel = computed(() => {
@@ -116,7 +125,7 @@ async function startGame() {
       >
         ← Trang chủ
       </NuxtLink>
-      <p class="text-sm font-black tracking-widest text-white">BÀY BÀN CHƠI</p>
+      <p class="text-sm font-black tracking-widest text-white">{{ isRoomMode ? 'TẠO PHÒNG' : 'BÀY BÀN CHƠI' }}</p>
     </header>
 
     <ClientOnly>
@@ -128,7 +137,7 @@ async function startGame() {
 
       <div class="flex-1 space-y-6 px-4 py-5">
         <div
-          v-if="hasUnfinishedGame"
+          v-if="hasUnfinishedGame && !isRoomMode"
           class="flex items-center justify-between gap-3 rounded-2xl border border-cyan-400/40 bg-cyan-500/10 p-3.5"
         >
           <p class="text-xs font-semibold text-cyan-100">
@@ -148,7 +157,13 @@ async function startGame() {
           @theme-preview="(t) => (theme = t)"
         />
 
-        <section>
+        <CreateRoomPanel
+          v-if="isRoomMode"
+          :config="config"
+          :custom-cards="selectedCustomDeck?.cards"
+          :block-reason="ageError"
+        />
+        <section v-else>
           <p class="mb-2 text-xs font-extrabold uppercase tracking-wider text-zinc-400">
             Người chơi
           </p>
@@ -157,6 +172,7 @@ async function startGame() {
       </div>
 
       <div
+        v-if="!isRoomMode"
         class="sticky bottom-0 z-10 space-y-2 border-t border-white/10 bg-zinc-950/90 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md"
       >
         <p

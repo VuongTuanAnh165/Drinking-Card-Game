@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
 import { useGameStore } from '~/stores/gameStore'
+import { normalizeRoomCodeInput } from '~/utils/roomTurn'
 
 useHead({
   title: 'LẬT KÈO — Lật bài là tới, Không lối thoát!',
@@ -9,6 +10,20 @@ useHead({
 const gameStore = useGameStore()
 const theme = useState<AmbientTheme>('latkeo-theme', () => 'party')
 theme.value = 'party'
+
+const router = useRouter()
+const roomCode = ref('')
+const isJoinOpen = ref(false)
+
+function onCodeInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  roomCode.value = normalizeRoomCodeInput(input.value)
+  input.value = roomCode.value
+}
+
+function joinRoom() {
+  if (roomCode.value.length === 6) void router.push(`/room/${roomCode.value}`)
+}
 
 const FEATURES = [
   { icon: '🃏', title: '340+ lá độc bản', text: '4 cấp độ từ Làm quen tới 18+ tinh tế.', tone: 'text-cyan-300' },
@@ -49,7 +64,7 @@ const FEATURES = [
       </div>
 
       <p class="mt-5 text-xs text-zinc-500">
-        Chơi nhiều máy realtime & Studio tự tạo bộ bài: sắp ra mắt.
+        Studio tự tạo bộ bài: sắp ra mắt.
       </p>
     </div>
 
@@ -70,6 +85,44 @@ const FEATURES = [
       >
         🃏 Chơi 1 máy
       </NuxtLink>
+      <div class="grid grid-cols-2 gap-2.5">
+        <NuxtLink
+          to="/setup?mode=room"
+          class="flex min-h-14 items-center justify-center rounded-2xl border border-pink-400/50 bg-pink-500/15 px-2 text-sm font-extrabold text-pink-100 transition active:translate-y-0.5"
+        >
+          📡 Tạo phòng nhiều máy
+        </NuxtLink>
+        <button
+          type="button"
+          class="min-h-14 rounded-2xl border border-white/15 bg-zinc-900/80 px-2 text-sm font-extrabold text-zinc-100 transition active:translate-y-0.5"
+          :aria-expanded="isJoinOpen"
+          @click="isJoinOpen = !isJoinOpen"
+        >
+          🔑 Vào phòng bằng mã
+        </button>
+      </div>
+      <form v-if="isJoinOpen" class="flex gap-2" @submit.prevent="joinRoom">
+        <input
+          :value="roomCode"
+          type="text"
+          inputmode="text"
+          autocapitalize="characters"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="12"
+          aria-label="Mã phòng 6 ký tự"
+          placeholder="Mã 6 ký tự"
+          class="min-h-14 min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/50 px-4 text-center text-xl font-black tracking-[0.35em] text-white uppercase outline-none focus:border-cyan-400"
+          @input="onCodeInput"
+        />
+        <button
+          type="submit"
+          class="min-h-14 shrink-0 rounded-2xl bg-cyan-500 px-5 text-sm font-black text-zinc-950 transition active:translate-y-0.5 disabled:opacity-40"
+          :disabled="roomCode.length !== 6"
+        >
+          Vào
+        </button>
+      </form>
     </div>
   </section>
 </template>

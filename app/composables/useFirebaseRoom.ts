@@ -4,6 +4,7 @@ import {
   arrayUnion,
   doc,
   getDoc,
+  increment,
   onSnapshot,
   runTransaction,
   updateDoc,
@@ -15,7 +16,8 @@ import type { FirebaseClient } from '~/plugins/firebase.client'
 import type { GameRoom, Player } from '~~/shared/types/game'
 import { HostProfileInputSchema, type RoomCreateInputSchema } from '~~/shared/schemas/gameSchemas'
 import { ROOM_CODE_REGEX } from '~~/shared/utils/room'
-import { type GameState, withFreshEffects } from '~/composables/useGameEngine'
+import { createId } from '~/utils/createId'
+import type { GameState } from '~/composables/useGameEngine'
 import {
   type JoinProfile,
   type RoomErrorCode,
@@ -247,12 +249,13 @@ export function useFirebaseRoom() {
     }
   }
 
-  /** Applies a pure useGameEngine transition (e.g. `s => flipCurrentCard(s)`) and writes only what changed. */
+  /**
+   * Applies a pure useGameEngine transition (e.g. `s => revealCurrentCard(s)`) and writes only what changed.
+   * Transitions mark their own fresh effects (revealCurrentCard, confirmMateState...): wrapping them again here
+   * would re-mark an effect created and already counted past by advanceTurn in the same transition.
+   */
   function applyAction(mutate: (state: GameState) => GameState): Promise<boolean> {
-    return transact((current) => {
-      const prev = roomToGameState(current)
-      return buildRoomPatch(current, withFreshEffects(prev, mutate(prev)), Date.now())
-    })
+    return transact((current) => buildRoomPatch(current, mutate(roomToGameState(current)), Date.now()))
   }
 
   /** Host only, lobby only: deals the seeded deck and hands the first turn to the first active player. */
@@ -311,6 +314,30 @@ export function useFirebaseRoom() {
     }
   }
 
+  /**
+   * Broadcasts a reaction (one field write, no transaction) and credits the player on turn via an atomic
+   * `increment` on their dot path. Throttling (1.5s) is the caller's job, see reactionCooldownLeft.
+   */
+  async function sendReaction(emoji: string): Promise<boolean> {
+    const current = room.value
+    if (!roomRef || !current || !me.value) return false
+    const patch: Record<string, unknown> = {
+      lastReaction: { id: createId(), emoji, senderName: me.value.name },
+      updatedAt: Date.now(),
+    }
+    const targetUid = current.currentTurnUid
+    if (current.status === 'playing' && targetUid !== uid.value && current.playersMap[targetUid]) {
+      patch[`playersMap.${targetUid}.stats.reactionsReceived`] = increment(1)
+    }
+    try {
+      await updateDoc(roomRef, patch)
+      return true
+    } catch (err) {
+      actionError.value = toErrorCode(err)
+      return false
+    }
+  }
+
   /** Edits own profile fields via `playersMap.<uid>.<field>` dot paths. */
   async function updateMyPlayer(fields: EditablePlayerFields): Promise<boolean> {
     const parsed = HostProfileInputSchema.partial().safeParse(fields)
@@ -352,6 +379,7 @@ export function useFirebaseRoom() {
     skipAfkTurn,
     takeoverHost,
     castVote,
+    sendReaction,
     updateMyPlayer,
   }
 }
