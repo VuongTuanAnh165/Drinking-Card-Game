@@ -10,8 +10,8 @@
 - [x] **Task 5** (`DONE`): Đóng gói Luồng Chơi 1 Máy, King's Cup & Xuất Ảnh Story 9:16 *(Phase 1 Gate: typecheck + vitest + build)*
 
 ## Phase 2: Multiplayer Realtime (Firebase) & Màn Hình TV / Livestream 16:9
-- [ ] **Task 6** (`IN_PROGRESS`): Hạ tầng Firebase Admin, Tạo Phòng & Quy tắc Bảo mật `firestore.rules`
-- [ ] **Task 7** (`PENDING`): Phòng Chờ QR, Đồng bộ Bàn chơi Đa thiết bị, Vote 8s & Reaction
+- [x] **Task 6** (`DONE`): Hạ tầng Firebase Admin, Tạo Phòng & Quy tắc Bảo mật `firestore.rules`
+- [ ] **Task 7** (`IN_PROGRESS`): Phòng Chờ QR, Đồng bộ Bàn chơi Đa thiết bị, Vote 8s & Reaction
 - [ ] **Task 8** (`PENDING`): Màn hình Chung TV / Livestream `/screen/[code]` *(Phase 2 Gate: typecheck + vitest + build)*
 
 ## Phase 3: AI 7 Bước Bất Tử, Custom Deck Studio Chia Sẻ 1 Chạm & Build Production
@@ -30,3 +30,4 @@
 - **Task 3 (`VERDICT: PASS`)**: `useGameEngine.ts`, `userLocalStore.ts`, `gameStore.ts`, `tests/useGameEngine.test.ts` (Đảo chiều, Khiên, Cạ cứng liên đới, Luật ngầm, King's Cup 4 lá K, Thêm/Nghỉ/Rời bàn, Vote Hòa là Phạt, Bảng Phong Thần). `npx vitest run` (31/31 tests PASS) & `npx nuxt typecheck` PASS.
 - **Task 4 (`VERDICT: PASS`)**: `useSoundAndHaptics.ts` (2 kênh SFX + DMCA-Safe Procedural BGM + Smart Audio Routing + Wake Lock + Vibration), `AudioController.vue`, `PlayingCard.vue` (GSAP 3D Flip + @vueuse/gesture Swipe + Holo Shimmer + Smart Penalty), `TimerOverlay.vue` (Nhịp tim 3s cuối + Bom ẩn + Host Force 5/10/15s), `KingsCupRing.vue` (Vòng 52 lá + 4 lá K). `npx vitest run` (31/31 PASS) & `npx nuxt typecheck` PASS.
 - **Task 5 (`VERDICT: PASS` — vòng 2, sau 1 lần REJECT)**: `index.vue`, `setup.vue`, `play/local.vue`, `TurnInterstitial`, `ActiveRulesBar`, `KingsCupRuleModal`, `GroupPenaltyPicker`, `ShieldPromptModal`, `PlayerDrawer`, `LocalVoteModal`, `EndGameAwards` (PNG 1080x1920 + `navigator.share`), `lobby/*` (`ModeSelector`, `AgeGateModal`, `KingsCupRulesEditor`, `PlayerSetup`), `utils/createId.ts`, `tests/gameStoreLocal.test.ts`. Vòng 1 sửa: lá lật 2 lần khi tạm nghỉ/đầu hàng, số lượt J/Cạ cứng/Q bị hụt 1, Khiên cho người bị Cạ cứng kéo theo. **Phase 1 Gate:** `npx vitest run` (41/41 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.
+- **Task 6 (`VERDICT: PASS` — vòng 2, sau 1 lần REJECT)**: `server/utils/firebaseAdmin.ts`, `server/api/rooms/create.post.ts` (verifyIdToken + zod + `.create()` retry 3), `shared/utils/room.ts`, `app/utils/roomSync.ts`, `app/composables/useFirebaseRoom.ts`, `app/plugins/firebase.client.ts` (lazy), `firestore.rules`, `firebase.json`, `tests/roomInfra.test.ts`. Lệch đặc tả có chủ đích: sửa biểu thức Host Takeover (bản gốc chặn mọi ghi khi host offline), khóa deck sau lobby, takeover dự phòng khi lượt đứng 150s, chặn "vote ma". `npx vitest run` (61/61 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS. ⚠️ `firestore.rules` mới kiểm bằng suy luận — cần thử trên Rules Playground trước khi lên production.

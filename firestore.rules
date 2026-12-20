@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Multiplayer rooms: get by exact code only (no list scanning); only the Admin SDK creates/deletes.
+    match /rooms/{roomCode} {
+      allow get: if request.auth != null;
+      allow list, create, delete: if false;
+
+      allow update: if request.auth != null
+        && resource.data.expiresAt > request.time
+        && request.resource.data.playerOrder.size() <= 16
+        && lockedFieldsUnchanged()
+        && validActiveVote()
+        && (isHost() || isMember() || isLobbyJoin())
+        && validHostChange();
+
+      function changedKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      function isHost() {
+        return request.auth.uid == resource.data.hostId;
+      }
+
+      function isMember() {
+        return request.auth.uid in resource.data.playersMap;
+      }
+
+      // Stricter than spec 5.3: identity/TTL never change; only the host may touch deck setup.
+      // Deck inputs are frozen once the game starts (mid-game cards go through hotCardsQueue), otherwise
+      // devices would re-derive different decks and currentCardIndex would point at different cards.
+      function lockedFieldsUnchanged() {
+        return !changedKeys().hasAny(['id', 'expiresAt'])
+          && ((isHost() && resource.data.status == 'lobby')
+              || !changedKeys().hasAny(['config', 'deckSeed', 'excludedCardIds', 'customCards', 'aiCards']));
+      }
+
+      // Blocks "ghost" ballots: a dot-path vote written after the vote closed creates a map without voteId,
+      // and one written into a newer vote re-asserts the old voteId on a vote that already has ballots.
+      // A new vote (different voteId) must start with no ballots.
+      function validActiveVote() {
+        let next = request.resource.data.activeVote;
+        let prev = resource.data.activeVote;
+        return next == null
+          || (next.keys().hasAll(['voteId', 'cardId', 'targetPlayerId', 'durationMs', 'votes'])
+              && (prev == null ? next.votes.size() == 0 : (prev.voteId == next.voteId || next.votes.size() == 0)));
+      }
+
+      // Stricter than spec 5.3: a newcomer may only add their own seat while the lobby has < 16 players.
+      function isLobbyJoin() {
+        return resource.data.status == 'lobby'
+          && resource.data.playerOrder.size() < 16
+          && changedKeys().hasOnly(['playersMap', 'playerOrder', 'updatedAt'])
+          && request.resource.data.playersMap.diff(resource.data.playersMap).affectedKeys().hasOnly([request.auth.uid]);
+      }
+
+      // Host may hand over to another seated player; anyone seated may take over while the host is offline,
+      // or when a playing room's turn has stalled 150s (dead host that never fired pagehide; > 120s max card timer).
+      // Differs from spec 5.3, whose ternary forced every non-host write to claim host while the host was offline.
+      function validHostChange() {
+        return request.resource.data.hostId == resource.data.hostId
+          || (isHost() && request.resource.data.hostId in request.resource.data.playersMap)
+          || (isMember()
+              && request.resource.data.hostId == request.auth.uid
+              && (resource.data.playersMap[resource.data.hostId].isOnline == false
+                  || (resource.data.status == 'playing'
+                      && request.time.toMillis() - resource.data.turnUpdatedAt >= 150000)));
+      }
+    }
+
+    // 2. One-tap shared decks: anyone signed in who knows the 6-char code may read; only the server API writes.
+    match /shared_decks/{shareCode} {
+      allow get: if request.auth != null;
+      allow list, create, update, delete: if false;
+    }
+
+    // 3. AI / share IP quotas: Admin SDK only.
+    match /ai_quotas/{docId} {
+      allow read, write: if false;
+    }
+  }
+}

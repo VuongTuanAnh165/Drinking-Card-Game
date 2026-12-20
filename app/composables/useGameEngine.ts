@@ -542,6 +542,16 @@ export function injectHotCard(state: GameState, card: Card): GameState {
   }
 }
 
+/** Marks rules/pairs created by `next` (vs `prev`) so this turn's advanceTurn does not count them down. */
+export function withFreshEffects(prev: GameState, next: GameState): GameState {
+  const known = new Set([...prev.activeRules, ...prev.linkedPairs].map((e) => e.id))
+  const fresh = [...next.activeRules, ...next.linkedPairs]
+    .map((e) => e.id)
+    .filter((id) => !known.has(id))
+  if (fresh.length === 0) return next
+  return { ...next, freshEffectIds: [...(next.freshEffectIds ?? []), ...fresh] }
+}
+
 export function advanceTurn(state: GameState): GameState {
   if (state.status === 'finished') return state
 

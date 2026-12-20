@@ -27,6 +27,7 @@ import {
   resolveCurrentCard,
   togglePausePlayer,
   updatePlayerDrinkPreference,
+  withFreshEffects,
 } from '~/composables/useGameEngine'
 import { resolvePlayerPenalty } from '~/data/penalties'
 import { clientLocalStorage, useUserLocalStore } from '~/stores/userLocalStore'
@@ -39,16 +40,6 @@ export interface PendingShieldPrompt {
   exemptUids: string[]
   /** Holders already asked, so nobody is prompted twice. */
   askedUids: string[]
-}
-
-/** Marks rules/pairs created by `next` (vs `prev`) so this turn's advanceTurn does not count them down. */
-function withFreshEffects(prev: GameState, next: GameState): GameState {
-  const known = new Set([...prev.activeRules, ...prev.linkedPairs].map((e) => e.id))
-  const fresh = [...next.activeRules, ...next.linkedPairs]
-    .map((e) => e.id)
-    .filter((id) => !known.has(id))
-  if (fresh.length === 0) return next
-  return { ...next, freshEffectIds: [...(next.freshEffectIds ?? []), ...fresh] }
 }
 
 export interface PenaltyNoticeLine {

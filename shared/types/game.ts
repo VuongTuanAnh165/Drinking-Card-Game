@@ -135,6 +135,9 @@ export interface GameRoom {
   activeRules: ActiveRule[]
   linkedPairs: LinkedPair[]
   kingsCupDrawnKings: number
+  // Engine bookkeeping persisted so every device replays useGameEngine.advanceTurn identically
+  lastTurnPlayedHotCard: boolean
+  freshEffectIds: string[]
   lastReaction: { id: string; emoji: string; senderName: string } | null
   turnUpdatedAt: number
   updatedAt: number

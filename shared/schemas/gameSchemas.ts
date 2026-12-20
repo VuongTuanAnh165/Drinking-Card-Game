@@ -202,6 +202,10 @@ export const RoomCreateInputSchema = z.object({
     .array(CardSchema)
     .max(60, 'Tối đa 60 lá bài tự tạo trong một phòng.')
     .optional(),
+  excludedCardIds: z
+    .array(z.string().trim().min(1).max(80))
+    .max(240, 'Lịch sử bài đã rút tối đa 240 lá.')
+    .optional(),
 }).strict()
 
 export const AiGenerateInputSchema = z.object({
