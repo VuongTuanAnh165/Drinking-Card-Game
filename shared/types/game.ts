@@ -106,6 +106,14 @@ export interface VoteSession {
   votes: Record<string, 'pass' | 'fail'>
 }
 
+/** `startedAt` is the starting device's Date.now(): late joiners / F5 derive the time left from it. */
+export interface ActiveTimer {
+  id: string
+  seconds: number
+  startedByUid: string
+  startedAt: number
+}
+
 export interface GameRoom {
   id: string
   hostId: string
@@ -130,7 +138,7 @@ export interface GameRoom {
   currentTurnUid: string
   currentCardIndex: number
   isCardFlipped: boolean
-  activeTimer: { id: string; seconds: number; startedByUid: string } | null
+  activeTimer: ActiveTimer | null
   activeVote: VoteSession | null
   activeRules: ActiveRule[]
   linkedPairs: LinkedPair[]

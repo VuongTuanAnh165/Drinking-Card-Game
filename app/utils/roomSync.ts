@@ -38,6 +38,19 @@ export const ROOM_ERROR_MESSAGES: Record<RoomErrorCode, string> = {
   network: 'Mạng chập chờn, thử lại sau vài giây nhé.',
 }
 
+/** Icon + headline for the full-screen error state of /room and /screen. */
+export const ROOM_ERROR_VIEW: Record<RoomErrorCode, { icon: string; title: string }> = {
+  unconfigured: { icon: '🛠️', title: 'Chế độ nhiều máy đang bảo trì' },
+  auth_failed: { icon: '📡', title: 'Chưa kết nối được' },
+  invalid_profile: { icon: '✏️', title: 'Hồ sơ chưa hợp lệ' },
+  not_found: { icon: '🔍', title: 'Không tìm thấy phòng' },
+  expired: { icon: '⌛', title: 'Phòng đã hết hạn' },
+  full: { icon: '🈵', title: 'Phòng đã đầy' },
+  already_started: { icon: '🚪', title: 'Ván đã bắt đầu' },
+  permission_denied: { icon: '🔒', title: 'Không có quyền vào phòng' },
+  network: { icon: '📶', title: 'Mạng chập chờn' },
+}
+
 export type JoinProfile = Pick<Player, 'name' | 'avatar' | 'gender' | 'isNonAlcohol' | 'customPenaltyText'>
 
 export type JoinPlan =
@@ -71,6 +84,11 @@ export function planJoin(room: GameRoom | null, uid: string, profile: JoinProfil
   if (isRoomExpired(room, now)) return { ok: false, error: 'expired' }
 
   const seat = room.playersMap[uid]
+  if (seat?.status === 'quit' && room.status === 'lobby') {
+    // Left (or was removed) before the game started: coming back to the lobby takes the seat again
+    const patch = { [`playersMap.${uid}.status`]: 'active', [`playersMap.${uid}.isOnline`]: true, updatedAt: now }
+    return { ok: true, kind: 'rejoin', patch }
+  }
   if (seat) {
     const patch = seat.status === 'quit' || seat.isOnline ? {} : { [`playersMap.${uid}.isOnline`]: true, updatedAt: now }
     return { ok: true, kind: 'rejoin', patch }
@@ -129,7 +147,15 @@ const SYNCED_KEYS = [
   'freshEffectIds',
 ] as const satisfies ReadonlyArray<keyof GameRoom & keyof GameState>
 
-const TURN_PROGRESS_KEYS: readonly string[] = ['status', 'currentTurnUid', 'currentCardIndex', 'isCardFlipped']
+// Opening a vote or starting a timer counts as progress, so Skip AFK never fires on a player who is mid-task
+const TURN_PROGRESS_KEYS: readonly string[] = [
+  'status',
+  'currentTurnUid',
+  'currentCardIndex',
+  'isCardFlipped',
+  'activeTimer',
+  'activeVote',
+]
 
 /** Key-order-independent equality; undefined fields are ignored like Firestore does. */
 function sameValue(a: unknown, b: unknown): boolean {
@@ -160,15 +186,43 @@ export function buildRoomPatch(room: GameRoom, next: GameState, now: number): Re
   return patch
 }
 
-/** Host may skip a turn that has not progressed for 20s (player offline or idle). */
+/** Host may skip a turn that has not progressed for 20s (player offline or idle); a running card timer counts as progress until it ends. */
 export function canSkipAfk(room: GameRoom, viewerUid: string, now: number): boolean {
+  const timer = room.activeTimer
+  const lastProgress = Math.max(room.turnUpdatedAt, timer ? timer.startedAt + timer.seconds * 1000 : 0)
   return (
     room.status === 'playing' &&
     room.hostId === viewerUid &&
     room.currentTurnUid !== viewerUid &&
     Boolean(room.playersMap[room.currentTurnUid]) &&
-    now - room.turnUpdatedAt >= AFK_SKIP_MS
+    now - lastProgress >= AFK_SKIP_MS
   )
+}
+
+/**
+ * Lobby-only seat release (no ghost seats): a player leaving marks their own seat quit, and the host may remove a
+ * player who is offline. Quit seats never count toward Start and never get a turn. A leaving host hands the room to
+ * the first other active player (online first) in the same write. Returns {} when not allowed.
+ */
+export function planLobbyQuit(room: GameRoom, actorUid: string, targetUid: string, now: number): Record<string, unknown> {
+  const target = room.playersMap[targetUid]
+  if (room.status !== 'lobby' || !target || target.status === 'quit') return {}
+  const isSelf = actorUid === targetUid
+  if (!isSelf && !(room.hostId === actorUid && !target.isOnline)) return {}
+
+  const patch: Record<string, unknown> = {
+    [`playersMap.${targetUid}.status`]: 'quit',
+    [`playersMap.${targetUid}.isOnline`]: false,
+    updatedAt: now,
+  }
+  if (room.hostId === targetUid) {
+    const others = room.playerOrder
+      .map((uid) => room.playersMap[uid])
+      .filter((p): p is Player => Boolean(p) && p?.id !== targetUid && p?.status === 'active')
+    const heir = others.find((p) => p.isOnline) ?? others[0]
+    if (heir) patch.hostId = heir.id
+  }
+  return patch
 }
 
 /** Skipped turn: an unrevealed card passes to the next player; a revealed card is spent. */

@@ -15,6 +15,14 @@ service cloud.firestore {
         && (isHost() || isMember() || isLobbyJoin())
         && validHostChange();
 
+      // TV / Livestream screen (/screen/[code]) is signed in but never seated, so the branch above rejects it.
+      // Smart Audio Routing needs it to flip hasScreenAudio; this branch allows that single bool (+ updatedAt) only.
+      allow update: if request.auth != null
+        && resource.data.expiresAt > request.time
+        && changedKeys().hasOnly(['hasScreenAudio', 'updatedAt'])
+        && request.resource.data.hasScreenAudio is bool
+        && request.resource.data.updatedAt is int;
+
       function changedKeys() {
         return request.resource.data.diff(resource.data).affectedKeys();
       }

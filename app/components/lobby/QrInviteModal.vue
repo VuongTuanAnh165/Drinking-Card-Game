@@ -37,9 +37,27 @@
           </button>
         </div>
 
-        <p class="text-[11px] text-zinc-500">
-          📺 Màn hình TV / Livestream: <span class="font-mono text-zinc-400">/screen/{{ code }}</span> (sắp có)
-        </p>
+        <div class="w-full rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3 text-left">
+          <p class="text-xs font-extrabold text-violet-200">📺 Chiếu lên TV / Livestream</p>
+          <p class="mt-0.5 truncate font-mono text-[11px] text-zinc-300">{{ screenUrl }}</p>
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              class="min-h-12 rounded-xl border border-white/15 bg-white/5 text-xs font-extrabold text-zinc-100 transition active:translate-y-0.5"
+              @click="copyScreenLink"
+            >
+              {{ screenCopied ? '✓ Đã chép' : '📋 Chép link TV' }}
+            </button>
+            <a
+              :href="screenUrl"
+              target="_blank"
+              rel="noopener"
+              class="flex min-h-12 items-center justify-center rounded-xl bg-violet-500 text-xs font-black text-white transition active:translate-y-0.5"
+            >
+              ↗ Mở màn chiếu
+            </a>
+          </div>
+        </div>
       </div>
     </template>
   </UModal>
@@ -58,7 +76,10 @@ const qrError = ref('')
 const copied = ref(false)
 
 // The origin the guests actually reached (LAN IP, preview deploy...) beats a possibly stale NUXT_PUBLIC_SITE_URL
-const roomUrl = computed(() => `${import.meta.client ? window.location.origin : siteUrl}/room/${props.code}`)
+const origin = computed(() => (import.meta.client ? window.location.origin : siteUrl))
+const roomUrl = computed(() => `${origin.value}/room/${props.code}`)
+const screenUrl = computed(() => `${origin.value}/screen/${props.code}`)
+const screenCopied = ref(false)
 
 watch(
   () => [props.open, roomUrl.value] as const,
@@ -75,17 +96,20 @@ watch(
   { immediate: true },
 )
 
-async function copyLink() {
+async function copyText(text: string, flag: typeof copied) {
   try {
-    await navigator.clipboard.writeText(roomUrl.value)
-    copied.value = true
+    await navigator.clipboard.writeText(text)
+    flag.value = true
     setTimeout(() => {
-      copied.value = false
+      flag.value = false
     }, 1800)
   } catch {
     toast.add({ title: 'Không sao chép được, đọc mã phòng cho bạn bè nhé.', color: 'warning' })
   }
 }
+
+const copyLink = () => copyText(roomUrl.value, copied)
+const copyScreenLink = () => copyText(screenUrl.value, screenCopied)
 
 async function shareLink() {
   if (typeof navigator.share !== 'function') {

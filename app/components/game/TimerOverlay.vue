@@ -95,6 +95,11 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useSoundAndHaptics } from '~/composables/useSoundAndHaptics'
+import { createId } from '~/utils/createId'
+import { timerRemainingSeconds } from '~/utils/roomTurn'
+import type { ActiveTimer } from '~~/shared/types/game'
+
+type LocalTimer = Omit<ActiveTimer, 'startedByUid'>
 
 const props = withDefaults(
   defineProps<{
@@ -102,7 +107,7 @@ const props = withDefaults(
     isBomb?: boolean
     canControl?: boolean
     showHostForceButtons?: boolean
-    externalTimer?: { id: string; seconds: number; startedByUid: string } | null
+    externalTimer?: ActiveTimer | null
     cardKey?: string
   }>(),
   {
@@ -116,7 +121,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  started: [seconds: number]
+  started: [timer: LocalTimer]
   expired: []
   stopped: []
 }>()
@@ -126,6 +131,8 @@ const { playSfx, unlockAudio } = useSoundAndHaptics()
 const isRunning = ref(false)
 const isExploded = ref(false)
 const remainingSeconds = ref(0)
+/** Id of the countdown this device is running: its own snapshot echo must not restart it. */
+let runningId = ''
 let intervalId: ReturnType<typeof setInterval> | null = null
 
 const targetSeconds = computed(() => (props.presetSeconds > 0 ? props.presetSeconds : 10))
@@ -138,51 +145,55 @@ function clearTimerInterval() {
   }
 }
 
-function runCountdown(seconds: number) {
+function explode(announce: boolean) {
   clearTimerInterval()
+  isRunning.value = false
+  isExploded.value = true
+  remainingSeconds.value = 0
+  if (!announce) return
+  playSfx('alarm-boom')
+  emit('expired')
+}
+
+/** Counts down from the timer's start time (not from mount), so a device that joins late shows the real clock. */
+function runCountdown(timer: LocalTimer) {
+  clearTimerInterval()
+  runningId = timer.id
   isExploded.value = false
+  remainingSeconds.value = timerRemainingSeconds(timer, Date.now())
+  // Already over before this device saw it (F5 after the end): show the result without replaying the boom
+  if (remainingSeconds.value <= 0) return explode(false)
   isRunning.value = true
-  remainingSeconds.value = seconds
 
   playSfx('tick')
   intervalId = setInterval(() => {
-    remainingSeconds.value -= 1
-
-    if (remainingSeconds.value <= 0) {
-      clearTimerInterval()
-      isRunning.value = false
-      isExploded.value = true
-      remainingSeconds.value = 0
-      playSfx('alarm-boom')
-      emit('expired')
-      return
-    }
-
-    if (remainingSeconds.value <= 3) {
-      playSfx('heartbeat')
-    } else if (props.isBomb || remainingSeconds.value <= 6) {
-      playSfx('tick')
-    }
-  }, 1000)
+    const left = timerRemainingSeconds(timer, Date.now())
+    if (left === remainingSeconds.value) return
+    remainingSeconds.value = left
+    if (left <= 0) return explode(true)
+    if (left <= 3) playSfx('heartbeat')
+    else if (props.isBomb || left <= 6) playSfx('tick')
+  }, 250)
 }
 
 async function startTimer(seconds: number) {
   await unlockAudio()
-  runCountdown(seconds)
-  emit('started', seconds)
-}
-
-function stopTimer(silent = false) {
-  clearTimerInterval()
-  isRunning.value = false
-  if (!silent) emit('stopped')
+  const timer: LocalTimer = { id: createId(), seconds, startedAt: Date.now() }
+  runCountdown(timer)
+  emit('started', timer)
 }
 
 function resetState() {
   clearTimerInterval()
+  runningId = ''
   isRunning.value = false
   isExploded.value = false
   remainingSeconds.value = 0
+}
+
+function stopTimer(silent = false) {
+  resetState()
+  if (!silent) emit('stopped')
 }
 
 watch(
@@ -195,12 +206,14 @@ watch(
 watch(
   () => props.externalTimer?.id,
   (newId) => {
-    if (!newId || !props.externalTimer) {
+    const timer = props.externalTimer
+    if (!newId || !timer) {
       resetState()
       return
     }
-    runCountdown(props.externalTimer.seconds)
+    if (newId !== runningId) runCountdown(timer)
   },
+  { immediate: true },
 )
 
 onUnmounted(() => {

@@ -41,7 +41,7 @@ import type { PendingPenaltyNotice } from '~/stores/gameStore'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import { type ActionMode, getCardActionMode, getPickerSetup, getPrimaryActionLabel } from '~/utils/cardAction'
 import { createId } from '~/utils/createId'
-import { type JoinProfile, type RoomErrorCode, ROOM_ERROR_MESSAGES } from '~/utils/roomSync'
+import { type JoinProfile, ROOM_ERROR_MESSAGES, ROOM_ERROR_VIEW } from '~/utils/roomSync'
 import {
   type TurnRef,
   canActOnTurn,
@@ -54,7 +54,7 @@ import {
   settleVote,
   turnRefOf,
 } from '~/utils/roomTurn'
-import type { Player, VoteSession } from '~~/shared/types/game'
+import type { ActiveTimer, Player, VoteSession } from '~~/shared/types/game'
 
 interface ShieldPrompt {
   holderUid: string
@@ -71,8 +71,16 @@ const toast = useToast()
 const userStore = useUserLocalStore()
 const theme = useState<AmbientTheme>('latkeo-theme', () => 'party')
 const online = useOnline()
-const { playSfx, vibrate, unlockAudio, setBgmTheme, setSmartMutedByScreen, requestWakeLock, releaseWakeLock } =
-  useSoundAndHaptics()
+const {
+  playSfx,
+  vibrate,
+  unlockAudio,
+  setBgmTheme,
+  setSmartMutedByScreen,
+  screenAudioOverride,
+  requestWakeLock,
+  releaseWakeLock,
+} = useSoundAndHaptics()
 const firebaseRoom = useFirebaseRoom()
 const { room, uid, me, isHost, gameState, error, actionError, isLoading, isProcessing } = firebaseRoom
 
@@ -135,17 +143,6 @@ const phase = computed<Phase>(() => {
   return room.value.status
 })
 
-const ERROR_VIEW: Record<RoomErrorCode, { icon: string; title: string }> = {
-  unconfigured: { icon: '🛠️', title: 'Chế độ nhiều máy đang bảo trì' },
-  auth_failed: { icon: '📡', title: 'Chưa kết nối được' },
-  invalid_profile: { icon: '✏️', title: 'Hồ sơ chưa hợp lệ' },
-  not_found: { icon: '🔍', title: 'Không tìm thấy phòng' },
-  expired: { icon: '⌛', title: 'Phòng đã hết hạn' },
-  full: { icon: '🈵', title: 'Phòng đã đầy' },
-  already_started: { icon: '🚪', title: 'Ván đã bắt đầu' },
-  permission_denied: { icon: '🔒', title: 'Không có quyền vào phòng' },
-  network: { icon: '📶', title: 'Mạng chập chờn' },
-}
 const canRetry = computed(() => error.value === 'network' || error.value === 'auth_failed')
 
 // ---------- Phòng chờ ----------
@@ -177,9 +174,18 @@ async function onStartGame() {
   if (ok) playSfx('shuffle')
 }
 
-function leaveRoom() {
+async function leaveRoom() {
+  // Leaving the lobby frees the seat (no ghost player); mid-game seats stay for reconnect / Skip AFK
+  if (room.value?.status === 'lobby' && me.value && me.value.status !== 'quit') await firebaseRoom.quitLobbySeat(uid.value)
   firebaseRoom.leave()
   void router.push('/')
+}
+
+function onRemoveOffline(player: Player) {
+  void guard(async () => {
+    const ok = await firebaseRoom.quitLobbySeat(player.id)
+    if (ok) toast.add({ title: `Đã mời ${player.name} ra khỏi phòng chờ`, color: 'neutral' })
+  })
 }
 
 async function confirmTakeover() {
@@ -405,8 +411,8 @@ function onBombExpired() {
   if (canAct.value) pendingPicker.value = 'bomb'
 }
 
-function onTimerStarted(seconds: number) {
-  void runNow((s) => ({ ...s, activeTimer: { id: createId(), seconds, startedByUid: uid.value } }))
+function onTimerStarted(timer: Omit<ActiveTimer, 'startedByUid'>) {
+  void runNow((s) => ({ ...s, activeTimer: { ...timer, startedByUid: uid.value } }))
 }
 
 function onTimerStopped() {
@@ -539,9 +545,24 @@ watch(
   { immediate: true },
 )
 
+// Smart Audio Routing: a manual "bật lại tiếng" wins only until the TV switches its sound again
 watch(
   () => room.value?.hasScreenAudio,
-  (hasScreenAudio) => setSmartMutedByScreen(Boolean(hasScreenAudio)),
+  (hasScreenAudio, prev) => {
+    if (hasScreenAudio === undefined) return
+    screenAudioOverride.value = false
+    setSmartMutedByScreen(hasScreenAudio)
+    if (hasScreenAudio) {
+      toast.add({
+        title: '📺 TV đang phát âm thanh',
+        description: 'Máy bạn chuyển sang Chỉ Rung để khỏi vọng tiếng. Muốn nghe lại thì mở nút âm thanh.',
+        color: 'info',
+      })
+    } else if (prev) {
+      toast.add({ title: '🔊 TV đã tắt tiếng, máy bạn phát âm lại bình thường', color: 'neutral' })
+    }
+  },
+  { immediate: true },
 )
 
 watch(actionError, (code) => {
@@ -612,6 +633,9 @@ watch(
 
 onBeforeUnmount(() => {
   void releaseWakeLock()
+  // Audio routing state is app-wide: leaving the room must not keep 1-device play muted
+  screenAudioOverride.value = false
+  setSmartMutedByScreen(false)
 })
 </script>
 
@@ -666,9 +690,9 @@ onBeforeUnmount(() => {
         v-else-if="phase === 'error' && error"
         class="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-6 text-center pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
-        <div class="text-6xl">{{ ERROR_VIEW[error].icon }}</div>
+        <div class="text-6xl">{{ ROOM_ERROR_VIEW[error].icon }}</div>
         <div>
-          <h1 class="text-2xl font-black text-white">{{ ERROR_VIEW[error].title }}</h1>
+          <h1 class="text-2xl font-black text-white">{{ ROOM_ERROR_VIEW[error].title }}</h1>
           <p class="mt-1 text-sm text-zinc-400">{{ ROOM_ERROR_MESSAGES[error] }}</p>
         </div>
         <div class="w-full max-w-xs space-y-2.5">
@@ -778,6 +802,16 @@ onBeforeUnmount(() => {
                 · {{ player.isOnline ? 'Online' : 'Offline' }}
               </p>
             </div>
+            <button
+              v-if="isHost && player.id !== uid && !player.isOnline"
+              type="button"
+              class="min-h-12 shrink-0 rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 text-xs font-extrabold text-rose-200 transition active:translate-y-0.5 disabled:opacity-50"
+              :disabled="isProcessing || isActionLocked"
+              :aria-label="`Mời ${player.name} ra khỏi phòng chờ`"
+              @click="onRemoveOffline(player)"
+            >
+              Mời ra
+            </button>
           </li>
         </ul>
 
@@ -806,6 +840,15 @@ onBeforeUnmount(() => {
                   ? 'Đang xào bài...'
                   : `🃏 Bắt đầu lật kèo (${activePlayers.length} người)`
             }}
+          </button>
+          <button
+            v-else-if="me?.status === 'quit'"
+            type="button"
+            class="min-h-14 w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 text-base font-black text-zinc-950 transition active:translate-y-0.5 disabled:opacity-50"
+            :disabled="isLoading"
+            @click="retryJoin"
+          >
+            🪑 Bạn đã rời ghế — Ngồi lại vào bàn
           </button>
           <p v-else class="py-3 text-center text-sm font-bold text-zinc-300">⏳ Chờ chủ phòng bắt đầu ván...</p>
         </div>

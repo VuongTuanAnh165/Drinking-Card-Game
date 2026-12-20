@@ -12,14 +12,22 @@
 ## Phase 2: Multiplayer Realtime (Firebase) & Màn Hình TV / Livestream 16:9
 - [x] **Task 6** (`DONE`): Hạ tầng Firebase Admin, Tạo Phòng & Quy tắc Bảo mật `firestore.rules`
 - [x] **Task 7** (`DONE`): Phòng Chờ QR, Đồng bộ Bàn chơi Đa thiết bị, Vote 8s & Reaction
-- [ ] **Task 8** (`IN_PROGRESS`): Màn hình Chung TV / Livestream `/screen/[code]` *(Phase 2 Gate: typecheck + vitest + build)*
+- [x] **Task 8** (`DONE`): Màn hình Chung TV / Livestream `/screen/[code]` *(Phase 2 Gate: typecheck + vitest + build)*
 
 ## Phase 3: AI 7 Bước Bất Tử, Custom Deck Studio Chia Sẻ 1 Chạm & Build Production
-- [ ] **Task 9** (`PENDING`): Lá chắn Rate Limit 3 Lớp & AI Engine 7 Bước
+- [ ] **Task 9** (`IN_PROGRESS`): Lá chắn Rate Limit 3 Lớp & AI Engine 7 Bước
 - [ ] **Task 10** (`PENDING`): Custom Deck Studio (`/studio`) & Chia sẻ Link/Mã 1 Chạm qua Zalo
 - [ ] **Task 11** (`PENDING`): Tổng kiểm tra Chất lượng, SEO/OG, PWA & Production Build *(Phase 3 Gate: typecheck + vitest + build)*
 
 ---
+
+## Backlog Polish (gom cho Task 11, từ các Reviewer)
+- Ván 2 người: 1 người Tạm nghỉ làm kết thúc ván (nên coi `paused` không phải thiếu người / hỏi xác nhận).
+- Persist `pendingGroupPicker` / `pendingMatePicker` / `pendingKingRuleModal` để F5 mở lại modal.
+- Âm thanh TV (`/screen`) chỉ sống trong phiên, không ghi đè `audioPrefs` của máy.
+- Bộ đếm `n/16` ở lobby lệch với rules (ghế `quit` vẫn tính) → sửa câu hiển thị hoặc thu hồi ghế quit.
+- Ẩn nút "Chơi lại"/"Về nhà" của `EndGameAwards` trên màn TV.
+- `safe-area-inset-top` cho header khi chạy PWA standalone.
 
 ## Ghi chú Môi trường (Windows)
 - `npx vitest run` phải chạy với cwd chữ ổ đĩa **HOA** (`Set-Location 'D:\ca_nhan\Drinking-Card-Game'` trong PowerShell). Nếu mở từ `d:\` (thường), vitest nạp runner 2 lần và mọi suite báo `Cannot read properties of undefined (reading 'config')` — lỗi môi trường, không phải lỗi code.
@@ -32,3 +40,4 @@
 - **Task 5 (`VERDICT: PASS` — vòng 2, sau 1 lần REJECT)**: `index.vue`, `setup.vue`, `play/local.vue`, `TurnInterstitial`, `ActiveRulesBar`, `KingsCupRuleModal`, `GroupPenaltyPicker`, `ShieldPromptModal`, `PlayerDrawer`, `LocalVoteModal`, `EndGameAwards` (PNG 1080x1920 + `navigator.share`), `lobby/*` (`ModeSelector`, `AgeGateModal`, `KingsCupRulesEditor`, `PlayerSetup`), `utils/createId.ts`, `tests/gameStoreLocal.test.ts`. Vòng 1 sửa: lá lật 2 lần khi tạm nghỉ/đầu hàng, số lượt J/Cạ cứng/Q bị hụt 1, Khiên cho người bị Cạ cứng kéo theo. **Phase 1 Gate:** `npx vitest run` (41/41 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.
 - **Task 6 (`VERDICT: PASS` — vòng 2, sau 1 lần REJECT)**: `server/utils/firebaseAdmin.ts`, `server/api/rooms/create.post.ts` (verifyIdToken + zod + `.create()` retry 3), `shared/utils/room.ts`, `app/utils/roomSync.ts`, `app/composables/useFirebaseRoom.ts`, `app/plugins/firebase.client.ts` (lazy), `firestore.rules`, `firebase.json`, `tests/roomInfra.test.ts`. Lệch đặc tả có chủ đích: sửa biểu thức Host Takeover (bản gốc chặn mọi ghi khi host offline), khóa deck sau lobby, takeover dự phòng khi lượt đứng 150s, chặn "vote ma". `npx vitest run` (61/61 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS. ⚠️ `firestore.rules` mới kiểm bằng suy luận — cần thử trên Rules Playground trước khi lên production.
 - **Task 7 (`VERDICT: PASS` — vòng 1)**: `pages/room/[code].vue` (lobby realtime, rejoin đúng ghế, bàn chơi đồng bộ, Skip AFK, Takeover có modal xác nhận, 9 trạng thái lỗi), `VoteModal.vue` (8s cục bộ theo voteId, Hòa là Phạt, công khai người bấm Phạt, Host Chốt nhanh), `ReactionOverlay.vue` (throttle 1.5s, Bézier), `QrInviteModal.vue`, `ProfileQuickForm.vue`, `CreateRoomPanel.vue` (async chunk), `utils/roomTurn.ts`, `utils/cardAction.ts`, `tests/roomTurn.test.ts`. Sửa bug Luật Vua/Cạ cứng dư 1 lượt ở multiplayer. `npx vitest run` (76/76 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.
+- **Task 8 (`VERDICT: PASS` — vòng 1)**: `pages/screen/[code].vue` (16:9 chỉ xem, Livestream Safe Overlay, BGM/SFX TV, `hasScreenAudio`), nhánh rules spectator chỉ đổi `hasScreenAudio`, Smart Audio Routing trên điện thoại, timer đồng bộ `startedAt`, ghế "ma" lobby, vote/timer làm mới `turnUpdatedAt`, `tests/phase2Gate.test.ts` (F5 giữa ván, 4 phiếu đồng thời, Cạ cứng rời bàn, Host takeover). **Phase 2 Gate:** `npx vitest run` (88/88 PASS) + `npx nuxt typecheck` (0 lỗi) + `npm run build` PASS.

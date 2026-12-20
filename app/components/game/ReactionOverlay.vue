@@ -20,7 +20,7 @@
       </TransitionGroup>
     </div>
 
-    <div class="flex items-center justify-between gap-1 rounded-2xl border border-white/10 bg-zinc-900/80 p-1">
+    <div v-if="!displayOnly" class="flex items-center justify-between gap-1 rounded-2xl border border-white/10 bg-zinc-900/80 p-1">
       <button
         v-for="emoji in EMOJIS"
         :key="emoji"
@@ -50,6 +50,8 @@ import type { GameRoom } from '~~/shared/types/game'
 const props = defineProps<{
   lastReaction: GameRoom['lastReaction']
   disabled: boolean
+  /** TV screen: only the Bézier rain, no emoji buttons. */
+  displayOnly?: boolean
 }>()
 
 const emit = defineEmits<{ send: [emoji: string] }>()

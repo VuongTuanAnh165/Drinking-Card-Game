@@ -1,4 +1,4 @@
-import type { Card, Player, VoteSession } from '~~/shared/types/game'
+import type { ActiveTimer, Card, Player, VoteSession } from '~~/shared/types/game'
 import { ROOM_CODE_ALPHABET } from '~~/shared/utils/room'
 import {
   type GameState,
@@ -119,6 +119,12 @@ export function commitPenaltiesState(
   exemptUids: readonly string[],
 ): GameState {
   return advanceTurn(applyPenalties(state, targetUids, exemptUids).state)
+}
+
+/** Whole seconds left on a synced card timer, derived from its start time so F5 / late joiners see the real clock. */
+export function timerRemainingSeconds(timer: Pick<ActiveTimer, 'seconds' | 'startedAt'>, now: number): number {
+  const leftMs = timer.startedAt + timer.seconds * 1000 - now
+  return Math.min(timer.seconds, Math.max(0, Math.ceil(leftMs / 1000)))
 }
 
 /** Milliseconds left before this device may send another reaction (0 = ready). */

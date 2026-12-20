@@ -1,5 +1,6 @@
 import type {
   ActiveRule,
+  ActiveTimer,
   Card,
   CardRank,
   DeckFilter,
@@ -45,7 +46,7 @@ export interface GameState {
   currentTurnUid: string
   currentCardIndex: number
   isCardFlipped: boolean
-  activeTimer: { id: string; seconds: number; startedByUid: string } | null
+  activeTimer: ActiveTimer | null
   activeVote: VoteSession | null
   activeRules: ActiveRule[]
   linkedPairs: LinkedPair[]

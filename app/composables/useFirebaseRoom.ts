@@ -28,6 +28,7 @@ import {
   isRoomExpired,
   normalizeRoom,
   planJoin,
+  planLobbyQuit,
   roomToGameState,
   skipAfkTurnState,
 } from '~/utils/roomSync'
@@ -81,6 +82,8 @@ export function useFirebaseRoom() {
   let client: FirebaseClient | null = null
   let roomRef: DocumentReference | null = null
   let unsubscribe: Unsubscribe | null = null
+  /** TV /screen view: never seated, so it must never write presence (it may share the auth uid of a player tab). */
+  let isSpectator = false
 
   const me = computed<Player | null>(() => room.value?.playersMap[uid.value] ?? null)
   const isHost = computed(() => Boolean(room.value && uid.value && room.value.hostId === uid.value))
@@ -132,7 +135,7 @@ export function useFirebaseRoom() {
 
   function setOnline(online: boolean) {
     const seat = room.value?.playersMap[uid.value]
-    if (!roomRef || !seat || seat.status === 'quit' || seat.isOnline === online) return
+    if (isSpectator || !roomRef || !seat || seat.status === 'quit' || seat.isOnline === online) return
     // Best-effort presence: a write lost while the tab is closing is covered by Host Skip AFK / Takeover
     updateDoc(roomRef, { [`playersMap.${uid.value}.isOnline`]: online, updatedAt: Date.now() }).catch(() => undefined)
   }
@@ -148,6 +151,73 @@ export function useFirebaseRoom() {
     document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('pagehide', onPageHide)
     window.removeEventListener('pageshow', onPageShow)
+  }
+
+  function subscribe(ref: DocumentReference) {
+    roomRef = ref
+    detachListeners()
+    unsubscribe = onSnapshot(
+      ref,
+      (next) => {
+        if (!next.exists()) {
+          room.value = null
+          error.value = 'not_found'
+          return
+        }
+        const nextRoom = normalizeRoom(next.id, next.data())
+        trackHostPresence(nextRoom)
+        room.value = nextRoom
+        if (isRoomExpired(nextRoom, Date.now())) error.value = 'expired'
+      },
+      (err) => {
+        error.value = toErrorCode(err)
+      },
+    )
+  }
+
+  /** TV / Livestream view: silent auth + realtime read only. Takes no seat and writes no presence. */
+  async function spectate(code: string): Promise<boolean> {
+    if (isLoading.value) return false
+    leave()
+    error.value = null
+    const roomCode = code.trim().toUpperCase()
+    if (!ROOM_CODE_REGEX.test(roomCode)) {
+      error.value = 'not_found'
+      return false
+    }
+    isLoading.value = true
+    try {
+      const loaded = await ensureSilentAuth()
+      isSpectator = true
+      subscribe(doc(loaded.db, 'rooms', roomCode))
+      return true
+    } catch (err) {
+      error.value = toErrorCode(err)
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  /**
+   * TV only: tells the phones a screen is playing sound (Smart Audio Routing). firestore.rules lets any signed-in
+   * spectator change exactly this field. The pagehide write is best effort, like presence.
+   */
+  async function setScreenAudio(enabled: boolean): Promise<boolean> {
+    const current = room.value
+    if (!roomRef || !current || current.hasScreenAudio === enabled || isRoomExpired(current, Date.now())) return false
+    try {
+      await updateDoc(roomRef, { hasScreenAudio: enabled, updatedAt: Date.now() })
+      return true
+    } catch (err) {
+      actionError.value = toErrorCode(err)
+      return false
+    }
+  }
+
+  /** Lobby only: leave my own seat, or (host) remove an offline player. See planLobbyQuit. */
+  function quitLobbySeat(targetUid: string): Promise<boolean> {
+    return transact((current) => planLobbyQuit(current, uid.value, targetUid, Date.now()))
   }
 
   /** Joins (lobby) or reconnects to the same seat (any phase). Returns false and sets `error` on failure. */
@@ -167,6 +237,7 @@ export function useFirebaseRoom() {
     }
 
     isLoading.value = true
+    isSpectator = false
     try {
       const loaded = await ensureSilentAuth()
       const ref = doc(loaded.db, 'rooms', roomCode)
@@ -184,25 +255,7 @@ export function useFirebaseRoom() {
           : plan.patch
       if (Object.keys(patch).length > 0) await updateDoc(ref, patch)
 
-      roomRef = ref
-      detachListeners()
-      unsubscribe = onSnapshot(
-        ref,
-        (next) => {
-          if (!next.exists()) {
-            room.value = null
-            error.value = 'not_found'
-            return
-          }
-          const nextRoom = normalizeRoom(next.id, next.data())
-          trackHostPresence(nextRoom)
-          room.value = nextRoom
-          if (isRoomExpired(nextRoom, Date.now())) error.value = 'expired'
-        },
-        (err) => {
-          error.value = toErrorCode(err)
-        },
-      )
+      subscribe(ref)
       document.addEventListener('visibilitychange', onVisibilityChange)
       window.addEventListener('pagehide', onPageHide)
       window.addEventListener('pageshow', onPageShow)
@@ -373,6 +426,9 @@ export function useFirebaseRoom() {
     ensureSilentAuth,
     createRoom,
     join,
+    spectate,
+    setScreenAudio,
+    quitLobbySeat,
     leave,
     applyAction,
     startGame,
