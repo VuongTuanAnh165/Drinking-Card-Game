@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { createId } from '~/utils/createId'
 import type {
   CardRank,
   CustomDeck,
@@ -31,7 +32,7 @@ export interface AudioPrefs {
 const MAX_PLAYED_HISTORY = 240
 const MAX_SAVED_GROUPS = 8
 
-const clientLocalStorage =
+export const clientLocalStorage =
   typeof window !== 'undefined'
     ? window.localStorage
     : {
@@ -67,7 +68,7 @@ export const useUserLocalStore = defineStore('userLocal', {
   actions: {
     ensureProfileId(): string {
       if (!this.profile.id) {
-        this.profile.id = crypto.randomUUID()
+        this.profile.id = createId()
       }
       return this.profile.id
     },
@@ -106,7 +107,7 @@ export const useUserLocalStore = defineStore('userLocal', {
         (g) => g.name.toLowerCase() === cleanName.toLowerCase(),
       )
       const entry: SavedFriendGroup = {
-        id: existingIdx >= 0 ? this.savedGroups[existingIdx]!.id : crypto.randomUUID(),
+        id: existingIdx >= 0 ? this.savedGroups[existingIdx]!.id : createId(),
         name: cleanName,
         players: players.map((p) => ({
           name: p.name.trim(),

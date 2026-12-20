@@ -12,6 +12,7 @@ import type {
   VoteSession,
 } from '~~/shared/types/game'
 import { buildKingsCupDeck, getDeckForConfig } from '~/data/decks'
+import { createId } from '~/utils/createId'
 import {
   buildPacedDeck,
   mulberry32,
@@ -27,6 +28,7 @@ export interface LocalGameConfig {
   defaultPenalty: PenaltyType
   kingsCupCustomRules?: Partial<Record<CardRank, Pick<KingsCupRuleConfig, 'title' | 'content'>>>
   useCustomDeckOnly?: boolean
+  customDeckId?: string
   turnInterstitialEnabled?: boolean
 }
 
@@ -49,6 +51,9 @@ export interface GameState {
   linkedPairs: LinkedPair[]
   kingsCupDrawnKings: number
   lastTurnPlayedHotCard: boolean
+  // Rules/pairs created during the current turn: advanceTurn skips their first countdown
+  // so "N lượt" means N full turns after the one that created them
+  freshEffectIds?: string[]
 }
 
 export interface ResolvedCardView {
@@ -80,7 +85,7 @@ export function createPlayerEntity(
   joinedAt = Date.now(),
 ): Player {
   return {
-    id: input.id ?? crypto.randomUUID(),
+    id: input.id ?? createId(),
     name: input.name.trim(),
     avatar: input.avatar,
     gender: input.gender,
@@ -316,22 +321,14 @@ export function consumePlayerShield(state: GameState, uid: string): GameState {
   }
 }
 
-export function applyPenalties(
+/** Active buddies (Cạ cứng) dragged into a penalty by the direct targets, minus shield-exempt players. */
+export function getLinkedPenaltyUids(
   state: GameState,
-  targetUids: readonly string[],
-): PenaltyResult {
-  const directSet = new Set<string>()
-  for (const uid of targetUids) {
-    const p = state.playersMap[uid]
-    if (p && p.status !== 'quit') {
-      directSet.add(uid)
-    }
-  }
-
-  if (directSet.size === 0) {
-    return { state, penalizedUids: [], linkedPenalizedUids: [] }
-  }
-
+  directUids: readonly string[],
+  exemptUids: readonly string[] = [],
+): string[] {
+  const directSet = new Set(directUids)
+  const exemptSet = new Set(exemptUids)
   const linkedSet = new Set<string>()
   for (const pair of state.linkedPairs) {
     if (pair.remainingTurns <= 0) continue
@@ -343,6 +340,28 @@ export function applyPenalties(
       linkedSet.add(a)
     }
   }
+  return [...linkedSet].filter((uid) => !exemptSet.has(uid))
+}
+
+export function applyPenalties(
+  state: GameState,
+  targetUids: readonly string[],
+  exemptUids: readonly string[] = [],
+): PenaltyResult {
+  const exemptSet = new Set(exemptUids)
+  const directSet = new Set<string>()
+  for (const uid of targetUids) {
+    const p = state.playersMap[uid]
+    if (p && p.status !== 'quit' && !exemptSet.has(uid)) {
+      directSet.add(uid)
+    }
+  }
+
+  if (directSet.size === 0) {
+    return { state, penalizedUids: [], linkedPenalizedUids: [] }
+  }
+
+  const linkedSet = new Set(getLinkedPenaltyUids(state, [...directSet], exemptUids))
 
   const nextPlayersMap = { ...state.playersMap }
   for (const uid of [...directSet, ...linkedSet]) {
@@ -526,12 +545,13 @@ export function injectHotCard(state: GameState, card: Card): GameState {
 export function advanceTurn(state: GameState): GameState {
   if (state.status === 'finished') return state
 
+  const fresh = new Set(state.freshEffectIds ?? [])
   const nextRules = state.activeRules
-    .map((rule) => ({ ...rule, remainingTurns: rule.remainingTurns - 1 }))
+    .map((rule) => (fresh.has(rule.id) ? rule : { ...rule, remainingTurns: rule.remainingTurns - 1 }))
     .filter((rule) => rule.remainingTurns > 0)
 
   const nextPairs = state.linkedPairs
-    .map((pair) => ({ ...pair, remainingTurns: pair.remainingTurns - 1 }))
+    .map((pair) => (fresh.has(pair.id) ? pair : { ...pair, remainingTurns: pair.remainingTurns - 1 }))
     .filter((pair) => pair.remainingTurns > 0)
 
   const consumedHot = state.lastTurnPlayedHotCard && state.hotCardsQueue.length > 0
@@ -562,11 +582,13 @@ export function advanceTurn(state: GameState): GameState {
       activeTimer: null,
       activeVote: null,
       lastTurnPlayedHotCard: false,
+      freshEffectIds: [],
     }
   }
 
   return {
     ...state,
+    freshEffectIds: [],
     activeRules: nextRules,
     linkedPairs: nextPairs,
     hotCardsQueue: nextHotQueue,
@@ -610,6 +632,8 @@ export function togglePausePlayer(state: GameState, uid: string): GameState {
   if (nextStatus === 'paused' && state.currentTurnUid === uid) {
     const remainingActive = getActiveOrderedPlayers(updatedState)
     if (remainingActive.length === 0) return updatedState
+    // Card already revealed: it is spent, never re-flipped (would re-apply K / shield / rules)
+    if (state.isCardFlipped) return advanceTurn(updatedState)
     return {
       ...updatedState,
       currentTurnUid: getNextTurnUid(updatedState, uid),
@@ -657,6 +681,7 @@ export function quitPlayer(state: GameState, uid: string): GameState {
   }
 
   if (state.currentTurnUid === uid) {
+    if (state.isCardFlipped) return advanceTurn(updatedState)
     return {
       ...updatedState,
       currentTurnUid: getNextTurnUid(updatedState, uid),

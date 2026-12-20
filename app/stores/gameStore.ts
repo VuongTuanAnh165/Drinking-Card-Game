@@ -13,30 +13,55 @@ import {
   computeEndGameAwards,
   consumePlayerShield,
   createInitialGameState,
+  createPlayerEntity,
   flipCurrentCard,
   getActiveOrderedPlayers,
+  getLinkedPenaltyUids,
   getNextTurnUid,
   getOrderedPlayers,
   getShieldHoldersFromTargets,
   injectHotCard,
   markTaskCompleted,
   quitPlayer,
+  recordVoteOutcome,
   resolveCurrentCard,
   togglePausePlayer,
   updatePlayerDrinkPreference,
 } from '~/composables/useGameEngine'
-import { useUserLocalStore } from '~/stores/userLocalStore'
+import { resolvePlayerPenalty } from '~/data/penalties'
+import { clientLocalStorage, useUserLocalStore } from '~/stores/userLocalStore'
 
 export interface PendingShieldPrompt {
   holderUid: string
-  remainingTargetUids: string[]
-  allTargetUids: string[]
-  approvedAfterShield: string[]
+  /** Direct penalty targets still in play (shield users removed). */
+  targetUids: string[]
+  /** Players who spent a shield this turn: excluded from direct and Cạ cứng penalties. */
+  exemptUids: string[]
+  /** Holders already asked, so nobody is prompted twice. */
+  askedUids: string[]
+}
+
+/** Marks rules/pairs created by `next` (vs `prev`) so this turn's advanceTurn does not count them down. */
+function withFreshEffects(prev: GameState, next: GameState): GameState {
+  const known = new Set([...prev.activeRules, ...prev.linkedPairs].map((e) => e.id))
+  const fresh = [...next.activeRules, ...next.linkedPairs]
+    .map((e) => e.id)
+    .filter((id) => !known.has(id))
+  if (fresh.length === 0) return next
+  return { ...next, freshEffectIds: [...(next.freshEffectIds ?? []), ...fresh] }
+}
+
+export interface PenaltyNoticeLine {
+  uid: string
+  name: string
+  avatar: string
+  icon: string
+  text: string
+  isLinked: boolean
 }
 
 export interface PendingPenaltyNotice {
-  penalizedNames: string[]
-  linkedNames: string[]
+  lines: PenaltyNoticeLine[]
 }
 
 export const useGameStore = defineStore('game', {
@@ -116,11 +141,13 @@ export const useGameStore = defineStore('game', {
 
     dismissInterstitial() {
       this.showInterstitial = false
+      this.lastPenaltyNotice = null
     },
 
     flipCard() {
       if (!this.game || this.isProcessing || this.game.isCardFlipped) return
       this.isProcessing = true
+      this.lastPenaltyNotice = null
       try {
         const prevKings = this.game.kingsCupDrawnKings
         const nextGame = flipCurrentCard(this.game)
@@ -136,13 +163,13 @@ export const useGameStore = defineStore('game', {
           userStore.recordPlayedCards([resolved.card.id])
 
           if (resolved.card.type === 'global_rule' && resolved.card.rank !== 'J') {
-            this.game = addActiveRule(nextGame, {
+            this.game = withFreshEffects(nextGame, addActiveRule(nextGame, {
               cardId: resolved.card.id,
               title: resolved.resolvedTitle,
               text: resolved.resolvedContent,
               authorName: this.currentPlayer?.name,
               durationTurns: resolved.card.durationTurns ?? 4,
-            })
+            }))
           } else if (resolved.card.type === 'function') {
             if (resolved.card.functionEffect === 'shield') {
               this.game = applyFunctionCardEffect(nextGame, resolved.card)
@@ -178,9 +205,12 @@ export const useGameStore = defineStore('game', {
 
       this.isProcessing = true
       try {
-        const currentUid = this.game.currentTurnUid
-        const updated = markTaskCompleted(this.game, currentUid)
-        this.finishTurnInternal(updated)
+        // Only a real truth/dare counts for "Liều Ăn Nhiều"; read-only rules, function cards, K 1–3 do not
+        const card = resolved.card
+        const isRealTask = (card.type === 'truth' || card.type === 'dare') && !card.kingsCupAction
+        this.finishTurnInternal(
+          isRealTask ? markTaskCompleted(this.game, this.game.currentTurnUid) : this.game,
+        )
       } finally {
         this.isProcessing = false
       }
@@ -188,62 +218,68 @@ export const useGameStore = defineStore('game', {
 
     triggerPenaltyOnTargets(targetUids: readonly string[]) {
       if (!this.game || targetUids.length === 0) return
-      const holders = getShieldHoldersFromTargets(this.game, targetUids)
-      if (holders.length > 0) {
-        const [firstHolder, ...restHolders] = holders
+      this.askNextShieldOrCommit([...new Set(targetUids)], [], [])
+    },
+
+    // Asks every shield holder about to be hit (direct targets and Cạ cứng buddies), one at a time
+    askNextShieldOrCommit(targetUids: string[], exemptUids: string[], askedUids: string[]) {
+      if (!this.game) return
+      const linked = getLinkedPenaltyUids(this.game, targetUids, exemptUids)
+      const candidates = [...targetUids, ...linked].filter((uid) => !askedUids.includes(uid))
+      const holder = getShieldHoldersFromTargets(this.game, candidates)[0]
+      if (holder) {
         this.pendingShieldPrompt = {
-          holderUid: firstHolder!.id,
-          remainingTargetUids: restHolders.map((h) => h.id),
-          allTargetUids: [...targetUids],
-          approvedAfterShield: [],
+          holderUid: holder.id,
+          targetUids,
+          exemptUids,
+          askedUids: [...askedUids, holder.id],
         }
         return
       }
-      this.commitPenaltiesAndAdvance(targetUids)
+      this.pendingShieldPrompt = null
+      this.commitPenaltiesAndAdvance(targetUids, exemptUids)
     },
 
     resolveShieldDecision(useShield: boolean) {
       if (!this.game || !this.pendingShieldPrompt) return
       const prompt = this.pendingShieldPrompt
-      let nextGame = this.game
-      const filteredTargets = new Set(prompt.allTargetUids)
-
+      let { targetUids, exemptUids } = prompt
       if (useShield) {
-        nextGame = consumePlayerShield(nextGame, prompt.holderUid)
-        filteredTargets.delete(prompt.holderUid)
+        this.game = consumePlayerShield(this.game, prompt.holderUid)
+        targetUids = targetUids.filter((uid) => uid !== prompt.holderUid)
+        exemptUids = [...exemptUids, prompt.holderUid]
       }
-
-      if (prompt.remainingTargetUids.length > 0) {
-        const [nextHolder, ...rest] = prompt.remainingTargetUids
-        this.game = nextGame
-        this.pendingShieldPrompt = {
-          holderUid: nextHolder!,
-          remainingTargetUids: rest,
-          allTargetUids: [...filteredTargets],
-          approvedAfterShield: prompt.approvedAfterShield,
-        }
-        return
-      }
-
-      this.game = nextGame
-      this.pendingShieldPrompt = null
-      this.commitPenaltiesAndAdvance([...filteredTargets])
+      this.askNextShieldOrCommit(targetUids, exemptUids, prompt.askedUids)
     },
 
-    commitPenaltiesAndAdvance(targetUids: readonly string[]) {
+    commitPenaltiesAndAdvance(targetUids: readonly string[], exemptUids: readonly string[] = []) {
       if (!this.game) return
       this.isProcessing = true
       try {
         if (targetUids.length > 0) {
-          const result = applyPenalties(this.game, targetUids)
+          const card = resolveCurrentCard(this.game)?.card
+          const result = applyPenalties(this.game, targetUids, exemptUids)
+          const { defaultPenalty } = result.state.config
+          // Same weight/seed as PlayingCard so the notice matches the penalty shown on the card
+          const toLine = (uid: string, isLinked: boolean): PenaltyNoticeLine[] => {
+            const player = result.state.playersMap[uid]
+            if (!player) return []
+            const penalty = resolvePlayerPenalty(
+              player,
+              defaultPenalty,
+              card?.penaltyWeight ?? 2,
+              card?.id.length ?? 0,
+            )
+            return [
+              { uid, name: player.name, avatar: player.avatar, icon: penalty.icon, text: penalty.text, isLinked },
+            ]
+          }
           this.game = result.state
           this.lastPenaltyNotice = {
-            penalizedNames: result.penalizedUids
-              .map((uid) => result.state.playersMap[uid]?.name)
-              .filter((name): name is string => Boolean(name)),
-            linkedNames: result.linkedPenalizedUids
-              .map((uid) => result.state.playersMap[uid]?.name)
-              .filter((name): name is string => Boolean(name)),
+            lines: [
+              ...result.penalizedUids.flatMap((uid) => toLine(uid, false)),
+              ...result.linkedPenalizedUids.flatMap((uid) => toLine(uid, true)),
+            ],
           }
         } else {
           this.lastPenaltyNotice = null
@@ -254,11 +290,27 @@ export const useGameStore = defineStore('game', {
       }
     },
 
+    resolveLocalVote(votes: Record<string, 'pass' | 'fail'>): 'pass' | 'fail' | undefined {
+      if (!this.game || this.isProcessing || !this.game.isCardFlipped) return undefined
+      const targetUid = this.game.currentTurnUid
+      const outcome = recordVoteOutcome(this.game, targetUid, votes)
+      this.game = outcome.state
+      if (outcome.result === 'fail') {
+        this.triggerPenaltyOnTargets([targetUid])
+      } else {
+        this.finishTurnInternal(markTaskCompleted(this.game, targetUid))
+      }
+      return outcome.result
+    },
+
     confirmMateSelection(mateUid: string) {
       if (!this.game) return
       const resolved = resolveCurrentCard(this.game)
       if (resolved) {
-        this.game = applyFunctionCardEffect(this.game, resolved.card, mateUid)
+        this.game = withFreshEffects(
+          this.game,
+          applyFunctionCardEffect(this.game, resolved.card, mateUid),
+        )
       }
       this.pendingMatePicker = false
       this.finishTurnInternal(this.game)
@@ -267,13 +319,16 @@ export const useGameStore = defineStore('game', {
     confirmKingRule(title: string, text: string) {
       if (!this.game) return
       const resolved = resolveCurrentCard(this.game)
-      this.game = addActiveRule(this.game, {
-        cardId: resolved?.card.id ?? 'kc-J',
-        title: title || 'Luật Vua',
-        text,
-        authorName: this.currentPlayer?.name,
-        durationTurns: 5,
-      })
+      this.game = withFreshEffects(
+        this.game,
+        addActiveRule(this.game, {
+          cardId: resolved?.card.id ?? 'kc-J',
+          title: title || 'Luật Vua',
+          text,
+          authorName: this.currentPlayer?.name,
+          durationTurns: 5,
+        }),
+      )
       this.pendingKingRuleModal = false
       this.finishTurnInternal(this.game)
     },
@@ -281,9 +336,7 @@ export const useGameStore = defineStore('game', {
     confirmGroupPenalty(loserUids: readonly string[]) {
       this.pendingGroupPicker = false
       if (loserUids.length === 0) {
-        if (this.game) {
-          this.finishTurnInternal(markTaskCompleted(this.game, this.game.currentTurnUid))
-        }
+        if (this.game) this.finishTurnInternal(this.game)
         return
       }
       this.triggerPenaltyOnTargets(loserUids)
@@ -305,14 +358,31 @@ export const useGameStore = defineStore('game', {
       this.game = addLatePlayer(this.game, createPlayerEntity(input))
     },
 
+    // Pause/quit can move the turn (and spend a revealed card): drop prompts tied to the old turn
+    applyRosterChange(next: GameState) {
+      if (!this.game) return
+      const turnMoved =
+        next.currentTurnUid !== this.game.currentTurnUid ||
+        next.currentCardIndex !== this.game.currentCardIndex
+      this.game = next
+      if (!turnMoved) return
+      this.pendingShieldPrompt = null
+      this.pendingGroupPicker = false
+      this.pendingMatePicker = false
+      this.pendingKingRuleModal = false
+      if (next.status === 'playing' && next.config.turnInterstitialEnabled !== false) {
+        this.showInterstitial = true
+      }
+    },
+
     togglePauseMidGame(uid: string) {
       if (!this.game) return
-      this.game = togglePausePlayer(this.game, uid)
+      this.applyRosterChange(togglePausePlayer(this.game, uid))
     },
 
     quitMidGame(uid: string) {
       if (!this.game) return
-      this.game = quitPlayer(this.game, uid)
+      this.applyRosterChange(quitPlayer(this.game, uid))
     },
 
     setPlayerDrinkMode(uid: string, isNonAlcohol: boolean, customPenaltyText?: string) {
@@ -342,5 +412,11 @@ export const useGameStore = defineStore('game', {
       this.pendingGroupPicker = false
       this.lastPenaltyNotice = null
     },
+  },
+
+  persist: {
+    key: 'latkeo-game-v1',
+    storage: clientLocalStorage,
+    pick: ['game', 'showInterstitial', 'lastPenaltyNotice', 'pendingShieldPrompt'],
   },
 })
