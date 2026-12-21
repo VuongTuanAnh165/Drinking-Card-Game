@@ -5,6 +5,7 @@ import ActiveRulesBar from '~/components/game/ActiveRulesBar.vue'
 import EndGameAwards from '~/components/game/EndGameAwards.vue'
 import KingsCupRing from '~/components/game/KingsCupRing.vue'
 import PlayingCard from '~/components/game/PlayingCard.vue'
+import { fireConfetti, flashScreen } from '~/utils/celebrate'
 import ReactionOverlay from '~/components/game/ReactionOverlay.vue'
 import TimerOverlay from '~/components/game/TimerOverlay.vue'
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
@@ -205,11 +206,6 @@ const lastNotice = ref<PendingPenaltyNotice | null>(null)
 const isShaking = ref(false)
 let noticeTimer: ReturnType<typeof setTimeout> | null = null
 
-async function fireConfetti(colors: string[]) {
-  const { default: confetti } = await import('canvas-confetti')
-  void confetti({ particleCount: 180, spread: 110, origin: { y: 0.6 }, colors, disableForReducedMotion: true })
-}
-
 watch(
   () => room.value?.config,
   (config) => {
@@ -225,7 +221,8 @@ watch(gameState, (next, prev) => {
   if (prev.status === 'lobby' && next.status === 'playing') playSfx('shuffle')
   if (next.status === 'finished' && prev.status === 'playing') {
     playSfx('fanfare')
-    void fireConfetti(['#06b6d4', '#ec4899', '#eab308'])
+    flashScreen('rgba(236, 72, 153, 0.6)', 0.4)
+    void fireConfetti(['#06b6d4', '#ec4899', '#eab308'], 1.3)
   }
   if (prev.status !== 'playing') return
 
@@ -237,7 +234,8 @@ watch(gameState, (next, prev) => {
     setTimeout(() => {
       isShaking.value = false
     }, 700)
-    void fireConfetti(['#eab308', '#facc15', '#10b981'])
+    flashScreen('rgba(250, 204, 21, 0.85)')
+    void fireConfetti(['#eab308', '#facc15', '#fde68a', '#10b981'], 1.6)
   }
 
   const closed = prev.activeVote
@@ -247,7 +245,7 @@ watch(gameState, (next, prev) => {
 
   const lines = diffPenaltyLines(prev, next, resolveCurrentCard(prev)?.card)
   if (lines.length > 0) {
-    playSfx('clink')
+    playSfx('stamp')
     lastNotice.value = { lines }
     if (noticeTimer) clearTimeout(noticeTimer)
     noticeTimer = setTimeout(() => {
@@ -475,6 +473,9 @@ const awards = computed(() => (gameState.value ? computeEndGameAwards(gameState.
             :is-flipped="gameState.isCardFlipped"
             :is-hot-card="resolved.isHotCard"
             :can-interact="false"
+            :drawn-count="gameState.currentCardIndex + 1"
+            :total-cards="gameState.deck.length"
+            :show-phases="!isKingsCup"
           />
         </div>
 

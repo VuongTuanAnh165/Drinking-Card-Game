@@ -34,18 +34,28 @@ const FEATURES = [
 <template>
   <section class="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-[max(2.5rem,env(safe-area-inset-top))]">
     <div class="flex flex-1 flex-col items-center justify-center text-center">
+      <img
+        src="/icon.svg"
+        alt=""
+        aria-hidden="true"
+        width="112"
+        height="112"
+        class="hero-logo mb-4 size-28 rounded-[1.75rem]"
+      >
+
       <div
-        class="mb-5 inline-flex items-center gap-2 rounded-full border border-pink-500/35 bg-pink-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300"
+        class="mb-3 inline-flex items-center gap-2 rounded-full border border-pink-500/35 bg-pink-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-pink-300"
       >
         Web game bàn tiệc tiếng Việt
       </div>
 
+      <!-- py + leading rộng: bg-clip-text chỉ tô trong hộp chữ, dấu mũ/dấu nặng của "Ậ" nằm ngoài sẽ bị trong suốt -->
       <h1
-        class="bg-gradient-to-r from-cyan-300 via-white to-pink-400 bg-clip-text text-6xl font-black tracking-tight text-transparent"
+        class="bg-gradient-to-r from-cyan-300 via-white to-pink-400 bg-clip-text py-[0.2em] text-6xl leading-[1.15] font-black tracking-normal text-transparent drop-shadow-[0_0_24px_rgba(236,72,153,0.35)]"
       >
         LẬT KÈO
       </h1>
-      <p class="mt-3 text-lg font-semibold text-zinc-200">
+      <p class="mt-1 text-lg font-semibold text-zinc-200">
         Lật bài là tới — Không lối thoát!
       </p>
 
@@ -127,3 +137,17 @@ const FEATURES = [
     </div>
   </section>
 </template>
+
+<style scoped>
+.hero-logo {
+  box-shadow: 0 0 48px rgba(236, 72, 153, 0.25), 0 0 32px rgba(34, 211, 238, 0.18);
+  animation: hero-float 4.5s ease-in-out infinite;
+}
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-8px) rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-logo { animation: none; }
+}
+</style>

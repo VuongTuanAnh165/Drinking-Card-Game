@@ -1,12 +1,34 @@
 <template>
+  <div class="mx-auto w-full max-w-[min(340px,58dvh)]">
   <div
     ref="gestureSurfaceRef"
-    class="relative mx-auto w-full max-w-[min(340px,62dvh)] select-none touch-none"
+    class="relative w-full select-none touch-none"
     style="perspective: 1200px;"
   >
+    <!-- Bóng đổ: nâng lên khi lật -->
+    <div
+      ref="shadowRef"
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-x-[10%] -bottom-4 -z-10 h-10 rounded-[50%] bg-black/70 blur-xl"
+    />
+
+    <!-- Chồng bài còn lại phía sau -->
+    <div
+      v-for="layer in stackLayers"
+      :key="`stack-${layer}`"
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 rounded-[26px] border border-white/10 bg-zinc-900 transition-opacity duration-500"
+      :style="{
+        transform: `translate3d(${layer * 3}px, ${layer * 6}px, 0) rotate(${layer % 2 ? layer * 1.6 : -layer * 1.3}deg)`,
+        opacity: 0.85 - layer * 0.2,
+        zIndex: -layer,
+        background: 'radial-gradient(circle at 30% 20%, var(--theme-glow-primary), transparent 65%), #0c0c10',
+      }"
+    />
+
     <div
       ref="cardWrapperRef"
-      class="card-3d-preserve relative aspect-[5/7] w-full cursor-pointer will-change-transform"
+      class="card-3d-preserve relative aspect-[5/7] w-full cursor-pointer"
       @click="handleTap"
     >
       <!-- MẶT LƯNG LÁ BÀI (CHƯA LẬT) -->
@@ -123,15 +145,87 @@
             </span>
           </div>
         </div>
+
+        <!-- Vệt sáng quét 1 lần sau khi ngửa -->
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]">
+          <div ref="glareRef" class="card-glare absolute inset-y-[-20%] left-0 w-1/2 opacity-0" />
+        </div>
+        <!-- Nháy viền cho lá độ nóng 3 -->
+        <div
+          ref="stingRef"
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 rounded-[24px] opacity-0"
+          :style="{ boxShadow: `inset 0 0 0 3px ${typeColor}, inset 0 0 48px ${typeColor}` }"
+        />
+        <!-- Phản hồi vuốt: phải = xong, trái = phạt -->
+        <div
+          ref="glowRightRef"
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 rounded-[24px] opacity-0"
+          style="box-shadow: inset 0 0 0 3px #34d399, inset 0 0 56px rgba(52, 211, 153, 0.55);"
+        >
+          <span class="absolute left-4 top-14 -rotate-12 rounded-xl border-2 border-emerald-300 bg-emerald-500/25 px-3 py-1 text-lg font-black text-emerald-100">
+            {{ swipeRightLabel }}
+          </span>
+        </div>
+        <div
+          ref="glowLeftRef"
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 rounded-[24px] opacity-0"
+          style="box-shadow: inset 0 0 0 3px #fb7185, inset 0 0 56px rgba(244, 63, 94, 0.55);"
+        >
+          <span class="absolute right-4 top-14 rotate-12 rounded-xl border-2 border-rose-300 bg-rose-500/25 px-3 py-1 text-lg font-black text-rose-100">
+            {{ swipeLeftLabel }}
+          </span>
+        </div>
       </div>
     </div>
+
+    <!-- Vòng tia sáng theo loại thẻ -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-10">
+      <span
+        v-for="n in BURST_COUNT"
+        :key="`burst-${n}`"
+        :ref="(el) => setBurstRef(el, n - 1)"
+        class="absolute left-1/2 top-1/2 opacity-0"
+        :class="n % 2 ? '-ml-[2px] -mt-3 h-6 w-1 rounded-full' : '-ml-1 -mt-1 h-2 w-2 rounded-full'"
+        :style="{ background: typeColor, boxShadow: `0 0 10px ${typeColor}` }"
+      />
+    </div>
+  </div>
+
+  <!-- Tiến độ ván: nhịp 20/50/30 -->
+  <div v-if="totalCards > 0" class="mt-4 flex items-center gap-2 px-1">
+    <div
+      class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"
+      role="progressbar"
+      :aria-valuenow="clampedDrawn"
+      :aria-valuemax="totalCards"
+      :aria-label="`Đã rút ${clampedDrawn} trên ${totalCards} lá`"
+    >
+      <div
+        class="absolute inset-0 origin-left rounded-full transition-transform duration-500 ease-out"
+        :style="{ transform: `scaleX(${deckPhase.ratio})`, background: phaseColor, boxShadow: `0 0 8px ${phaseColor}` }"
+      />
+      <template v-if="showPhases">
+        <span class="absolute inset-y-0 left-[20%] w-0.5 bg-zinc-950/80" />
+        <span class="absolute inset-y-0 left-[70%] w-0.5 bg-zinc-950/80" />
+      </template>
+    </div>
+    <span class="shrink-0 text-[11px] font-extrabold uppercase tracking-wider tabular-nums" :style="{ color: phaseColor }">
+      <template v-if="showPhases">{{ deckPhase.label }} · </template>còn {{ cardsLeft }} lá
+    </span>
+  </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { usePreferredReducedMotion } from '@vueuse/core'
 import { useDrag } from '@vueuse/gesture'
 import gsap from 'gsap'
-import { computed, onMounted, ref, watch } from 'vue'
+import { type ComponentPublicInstance, computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useSoundAndHaptics } from '~/composables/useSoundAndHaptics'
+import { getDeckPhase, getStackLayers } from '~/utils/deckPhase'
 import { SUIT_LABELS } from '~/data/decks/kings-cup'
 import { resolvePlayerPenalty } from '~/data/penalties'
 import type { Card, CardType, PenaltyType, Player } from '~~/shared/types/game'
@@ -146,10 +240,23 @@ const props = withDefaults(
     isFlipped: boolean
     canInteract?: boolean
     isHotCard?: boolean
+    /** Number of the card currently on the table (1-based) */
+    drawnCount?: number
+    totalCards?: number
+    /** Colour the progress bar by the 20/50/30 heat phases (off for King's Cup) */
+    showPhases?: boolean
+    /** Empty label = that swipe direction does nothing for this card */
+    swipeRightLabel?: string
+    swipeLeftLabel?: string
   }>(),
   {
     canInteract: true,
     isHotCard: false,
+    drawnCount: 0,
+    totalCards: 0,
+    showPhases: true,
+    swipeRightLabel: '',
+    swipeLeftLabel: '',
   },
 )
 
@@ -161,6 +268,30 @@ const emit = defineEmits<{
 
 const gestureSurfaceRef = ref<HTMLElement | null>(null)
 const cardWrapperRef = ref<HTMLElement | null>(null)
+const shadowRef = ref<HTMLElement | null>(null)
+const glareRef = ref<HTMLElement | null>(null)
+const stingRef = ref<HTMLElement | null>(null)
+const glowRightRef = ref<HTMLElement | null>(null)
+const glowLeftRef = ref<HTMLElement | null>(null)
+
+const BURST_COUNT = 12
+const burstEls: HTMLElement[] = []
+function setBurstRef(el: Element | ComponentPublicInstance | null, idx: number) {
+  if (el instanceof HTMLElement) burstEls[idx] = el
+}
+
+const { playSfx, vibrate } = useSoundAndHaptics()
+const reducedMotion = usePreferredReducedMotion()
+const isReduced = () => reducedMotion.value === 'reduce'
+
+const clampedDrawn = computed(() => Math.min(Math.max(props.drawnCount, 0), props.totalCards))
+const cardsLeft = computed(() => Math.max(0, props.totalCards - clampedDrawn.value))
+const stackLayers = computed(() => (props.totalCards > 0 ? getStackLayers(cardsLeft.value) : 2))
+const deckPhase = computed(() => getDeckPhase(clampedDrawn.value, props.totalCards))
+const PHASE_COLORS = { warmup: '#22d3ee', heat: '#f59e0b', peak: '#f43f5e' } as const
+const phaseColor = computed(() =>
+  props.showPhases ? PHASE_COLORS[deckPhase.value.key] : 'var(--theme-accent-primary)',
+)
 
 const CARD_TYPE_META: Record<CardType, { label: string; emoji: string }> = {
   truth: { label: 'Thật', emoji: '🤫' },
@@ -173,6 +304,18 @@ const CARD_TYPE_META: Record<CardType, { label: string; emoji: string }> = {
 }
 
 const cardTypeMeta = computed(() => CARD_TYPE_META[props.card.type])
+
+// Colour + chime pitch of the reveal burst per card type
+const CARD_TYPE_FX: Record<CardType, { color: string; pitch: number }> = {
+  truth: { color: '#22d3ee', pitch: 1 },
+  dare: { color: '#ec4899', pitch: 1.12 },
+  function: { color: '#fbbf24', pitch: 0.94 },
+  global_rule: { color: '#a78bfa', pitch: 0.84 },
+  group: { color: '#34d399', pitch: 1.26 },
+  duel: { color: '#fb923c', pitch: 1.06 },
+  time_bomb: { color: '#f43f5e', pitch: 0.75 },
+}
+const typeColor = computed(() => CARD_TYPE_FX[props.card.type].color)
 
 const suitSymbol = computed(() => (props.card.suit ? SUIT_LABELS[props.card.suit].symbol : ''))
 const isRedSuit = computed(
@@ -237,86 +380,271 @@ const badgeStyleClass = computed(() => {
   }
 })
 
+let restoreTimer: ReturnType<typeof setTimeout> | null = null
+let isFlying = false
+let flipTl: gsap.core.Timeline | null = null
+
+function killFlipTimeline() {
+  flipTl?.kill()
+  flipTl = null
+}
+let wasPastThreshold = false
+
+function clearRestore() {
+  if (restoreTimer) clearTimeout(restoreTimer)
+  restoreTimer = null
+}
+
+function onRevealed() {
+  playSfx('reveal', { pitch: CARD_TYPE_FX[props.card.type].pitch, intense: props.card.intensity === 3 })
+  if (isReduced()) return
+
+  if (glareRef.value) {
+    gsap.fromTo(
+      glareRef.value,
+      { xPercent: -120, opacity: 1 },
+      { xPercent: 260, opacity: 0.2, duration: 0.7, ease: 'power2.inOut' },
+    )
+  }
+
+  const radius = (cardWrapperRef.value?.offsetWidth ?? 300) * 0.62
+  burstEls.forEach((el, i) => {
+    const angle = (i / BURST_COUNT) * Math.PI * 2
+    const r = radius * (i % 2 ? 1 : 0.8)
+    gsap.fromTo(
+      el,
+      { x: 0, y: 0, scale: 0.3, opacity: 1, rotation: (angle * 180) / Math.PI + 90 },
+      { x: Math.cos(angle) * r, y: Math.sin(angle) * r, scale: 1, opacity: 0, duration: 0.65, ease: 'power3.out' },
+    )
+  })
+
+  if (props.card.intensity === 3) {
+    if (stingRef.value) {
+      gsap.fromTo(stingRef.value, { opacity: 0 }, { opacity: 1, duration: 0.09, repeat: 3, yoyo: true, ease: 'none' })
+    }
+    if (gestureSurfaceRef.value) {
+      gsap.fromTo(
+        gestureSurfaceRef.value,
+        { x: -7 },
+        { x: 0, duration: 0.45, ease: 'elastic.out(1.2, 0.25)', clearProps: 'x' },
+      )
+    }
+  }
+}
+
 function animateFlip(flipped: boolean, immediate = false) {
   const el = cardWrapperRef.value
   if (!el) return
-  gsap.to(el, {
-    rotateY: flipped ? 180 : 0,
-    x: 0,
-    y: 0,
-    rotateZ: 0,
-    duration: immediate ? 0 : 0.52,
-    ease: 'back.out(1.4)',
+  killFlipTimeline()
+  // Every branch below brings the card back to opacity 1, so the fly-out lock can go
+  clearRestore()
+  isFlying = false
+  el.style.willChange = ''
+  gsap.killTweensOf(el)
+  if (immediate) {
+    gsap.set(el, { rotateY: flipped ? 180 : 0, x: 0, y: 0, rotateZ: 0, scale: 1, opacity: 1 })
+    return
+  }
+  if (isReduced()) {
+    gsap
+      .timeline()
+      .to(el, { opacity: 0, duration: 0.1 })
+      .set(el, { rotateY: flipped ? 180 : 0, x: 0, y: 0, rotateZ: 0 })
+      .to(el, { opacity: 1, duration: 0.14, onComplete: flipped ? onRevealed : undefined })
+    return
+  }
+  if (!flipped) {
+    gsap.to(el, { rotateY: 0, scale: 1, x: 0, y: 0, rotateZ: 0, opacity: 1, duration: 0.35, ease: 'power2.out' })
+    return
+  }
+
+  // Anticipation -> 3D flip with lift -> settle bounce
+  el.style.willChange = 'transform'
+  const tl = gsap.timeline({
+    onComplete: () => {
+      el.style.willChange = ''
+      flipTl = null
+    },
   })
+  flipTl = tl
+  tl.to(el, { x: 0, y: 0, rotateZ: 0, opacity: 1, duration: 0.4, ease: 'power2.out' }, 0)
+    .to(el, { scale: 0.96, duration: 0.08, ease: 'power1.out' }, 0)
+    .to(el, { rotateY: 180, scale: 1.06, duration: 0.42, ease: 'power3.inOut' }, 0.08)
+    .add(onRevealed, 0.44)
+    .to(el, { scale: 1, duration: 0.34, ease: 'back.out(2.4)' }, 0.5)
+  if (shadowRef.value) {
+    tl.to(shadowRef.value, { scale: 1.25, y: 16, opacity: 0.35, duration: 0.42, ease: 'power2.out' }, 0.08).to(
+      shadowRef.value,
+      { scale: 1, y: 0, opacity: 1, duration: 0.34, ease: 'power2.out' },
+      0.5,
+    )
+  }
+}
+
+function dealIn() {
+  const el = cardWrapperRef.value
+  if (!el) return
+  clearRestore()
+  isFlying = false
+  killFlipTimeline()
+  el.style.willChange = ''
+  gsap.killTweensOf(el)
+  setGlow(0, 0)
+  gsap.set(el, { rotateY: props.isFlipped ? 180 : 0, x: 0, rotateZ: 0 })
+  playSfx('deal')
+  if (isReduced()) {
+    gsap.fromTo(el, { opacity: 0, y: 0, scale: 1 }, { opacity: 1, duration: 0.2 })
+    return
+  }
+  gsap.fromTo(
+    el,
+    { y: 48, rotateZ: -5, scale: 0.9, opacity: 0 },
+    { y: 0, rotateZ: 0, scale: 1, opacity: 1, duration: 0.34, ease: 'back.out(1.7)' },
+  )
 }
 
 onMounted(() => {
   animateFlip(props.isFlipped, true)
 })
 
+// A new card id means a deal (the turn change also resets isFlipped in the same tick)
 watch(
-  () => props.isFlipped,
-  (flipped) => {
-    animateFlip(flipped)
+  () => [props.card.id, props.isFlipped] as const,
+  ([id, flipped], [prevId]) => {
+    if (id !== prevId) dealIn()
+    else animateFlip(flipped)
   },
 )
 
-watch(
-  () => props.card.id,
-  () => {
-    animateFlip(props.isFlipped, true)
-  },
-)
+onBeforeUnmount(() => {
+  clearRestore()
+  killFlipTimeline()
+  gsap.killTweensOf([
+    cardWrapperRef.value,
+    shadowRef.value,
+    glareRef.value,
+    stingRef.value,
+    gestureSurfaceRef.value,
+    glowLeftRef.value,
+    glowRightRef.value,
+    ...burstEls,
+  ].filter((el): el is HTMLElement => Boolean(el)))
+})
+
+function setGlow(right: number, left: number) {
+  if (glowRightRef.value) gsap.set(glowRightRef.value, { opacity: right })
+  if (glowLeftRef.value) gsap.set(glowLeftRef.value, { opacity: left })
+}
 
 function handleTap() {
-  if (!props.canInteract || props.isFlipped) return
+  if (isFlying) return
+  if (!props.canInteract) {
+    // Locked (not your turn / processing): a small "nope" wobble instead of silence
+    const el = cardWrapperRef.value
+    if (el && !isReduced()) {
+      gsap.fromTo(el, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1, 0.3)' })
+    }
+    vibrate(8)
+    return
+  }
+  if (props.isFlipped) return
   emit('flip')
+}
+
+const SWIPE_THRESHOLD = 105
+const FLIP_THRESHOLD = 65
+// Elastic pull: follows the finger 1:1 at first, then stiffens
+const rubber = (d: number, limit: number) => (d * limit) / (Math.abs(d) + limit)
+
+function flyOut(dir: 1 | -1) {
+  const el = cardWrapperRef.value
+  if (!el) return
+  const cardId = props.card.id
+  isFlying = true
+  playSfx('swipe')
+  gsap.to(el, {
+    x: dir * (window.innerWidth * 0.75 + 160),
+    y: '+=36',
+    rotateZ: dir * 26,
+    opacity: 0,
+    duration: isReduced() ? 0.15 : 0.28,
+    ease: 'power2.in',
+    onComplete: () => {
+      setGlow(0, 0)
+      // Stay locked (isFlying) while invisible: released by the restore tween or the next dealIn
+      if (props.card.id !== cardId) return
+      if (dir > 0) emit('swipeComplete')
+      else emit('swipePenalty')
+      // If the action was refused or opened a prompt, bring the card back
+      clearRestore()
+      restoreTimer = setTimeout(() => {
+        if (props.card.id === cardId && cardWrapperRef.value) {
+          gsap.to(cardWrapperRef.value, {
+            x: 0,
+            y: 0,
+            rotateZ: 0,
+            opacity: 1,
+            duration: 0.42,
+            ease: 'back.out(1.5)',
+            onComplete: () => {
+              isFlying = false
+            },
+          })
+        } else {
+          isFlying = false
+        }
+      }, 900)
+    },
+  })
 }
 
 useDrag(
   (state) => {
-    if (!props.canInteract) return
     const el = cardWrapperRef.value
-    if (!el) return
+    if (!el || isFlying || !props.canInteract) return
 
     const [mx, my] = state.movement
+    const canRight = props.isFlipped && Boolean(props.swipeRightLabel)
+    const canLeft = props.isFlipped && Boolean(props.swipeLeftLabel)
+
     if (state.dragging) {
-      const clampedX = Math.max(-140, Math.min(140, mx))
-      const clampedY = Math.max(-110, Math.min(80, my))
-      gsap.set(el, {
-        x: clampedX,
-        y: clampedY,
-        rotateZ: clampedX * 0.06,
-      })
+      const allowed = mx >= 0 ? canRight || !props.isFlipped : canLeft || !props.isFlipped
+      const x = rubber(mx, allowed ? 240 : 40)
+      gsap.set(el, { x, y: rubber(my, 90), rotateZ: x * 0.08 })
+      if (props.isFlipped) {
+        const ratio = Math.max(-1, Math.min(1, mx / SWIPE_THRESHOLD))
+        setGlow(canRight ? Math.max(0, ratio) : 0, canLeft ? Math.max(0, -ratio) : 0)
+      }
+      const past = props.isFlipped
+        ? Math.abs(mx) > SWIPE_THRESHOLD && allowed
+        : Math.abs(mx) > FLIP_THRESHOLD || my < -FLIP_THRESHOLD
+      if (past && !wasPastThreshold) vibrate(12)
+      wasPastThreshold = past
       return
     }
 
     // Released
-    if (!props.isFlipped && (Math.abs(mx) > 65 || my < -65 || state.velocity > 0.6)) {
-      gsap.to(el, { x: 0, y: 0, rotateZ: 0, duration: 0.2 })
+    wasPastThreshold = false
+    const flick = Math.abs(mx) > 40 && state.velocity > 0.8
+    if (!props.isFlipped && (Math.abs(mx) > FLIP_THRESHOLD || my < -FLIP_THRESHOLD || state.velocity > 0.6)) {
+      gsap.to(el, { x: 0, y: 0, rotateZ: 0, duration: 0.3, ease: 'back.out(1.6)' })
       emit('flip')
       return
     }
-
-    if (props.isFlipped && mx > 105) {
-      gsap.to(el, { x: 0, y: 0, rotateZ: 0, duration: 0.25, ease: 'power2.out' })
-      emit('swipeComplete')
+    if (canRight && mx > 0 && (mx > SWIPE_THRESHOLD || flick)) {
+      flyOut(1)
+      return
+    }
+    if (canLeft && mx < 0 && (mx < -SWIPE_THRESHOLD || flick)) {
+      flyOut(-1)
       return
     }
 
-    if (props.isFlipped && mx < -105) {
-      gsap.to(el, { x: 0, y: 0, rotateZ: 0, duration: 0.25, ease: 'power2.out' })
-      emit('swipePenalty')
-      return
+    // Below threshold: spring back
+    if (glowRightRef.value && glowLeftRef.value) {
+      gsap.to([glowRightRef.value, glowLeftRef.value], { opacity: 0, duration: 0.18 })
     }
-
-    gsap.to(el, {
-      x: 0,
-      y: 0,
-      rotateZ: 0,
-      duration: 0.35,
-      ease: 'elastic.out(1, 0.55)',
-    })
+    gsap.to(el, { x: 0, y: 0, rotateZ: 0, duration: 0.5, ease: 'elastic.out(1, 0.5)' })
   },
   {
     domTarget: gestureSurfaceRef,

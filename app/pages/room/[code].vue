@@ -42,6 +42,7 @@ import { useSoundAndHaptics } from '~/composables/useSoundAndHaptics'
 import type { PendingPenaltyNotice } from '~/stores/gameStore'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import { type ActionMode, getCardActionMode, getPickerSetup, getPrimaryActionLabel } from '~/utils/cardAction'
+import { fireConfetti, flashScreen } from '~/utils/celebrate'
 import { createId } from '~/utils/createId'
 import { type JoinProfile, ROOM_ERROR_MESSAGES, ROOM_ERROR_VIEW } from '~/utils/roomSync'
 import {
@@ -582,11 +583,6 @@ function onEndGame() {
 const awards = computed(() => (gameState.value ? computeEndGameAwards(gameState.value) : []))
 
 // ---------- Đồng bộ hiệu ứng trên mọi máy ----------
-async function fireConfetti(colors: string[]) {
-  const { default: confetti } = await import('canvas-confetti')
-  void confetti({ particleCount: 140, spread: 90, origin: { y: 0.65 }, colors, disableForReducedMotion: true })
-}
-
 function shakeScreen() {
   isShaking.value = true
   setTimeout(() => {
@@ -661,14 +657,15 @@ watch(gameState, (next, prev) => {
   }
   if (next.kingsCupDrawnKings === 4 && prev.kingsCupDrawnKings < 4) {
     playSfx('alarm-boom')
+    flashScreen('rgba(250, 204, 21, 0.85)')
     shakeScreen()
-    void fireConfetti(['#eab308', '#facc15', '#10b981'])
+    void fireConfetti(['#eab308', '#facc15', '#fde68a', '#10b981'], 1.3)
   }
 
   const lines = diffPenaltyLines(prev, next, resolveCurrentCard(prev)?.card)
   if (lines.length > 0) {
     lastNotice.value = { lines }
-    playSfx('clink')
+    playSfx('stamp')
     toast.add({
       title: '🍻 Chốt phạt',
       description: lines.map((l) => `${l.avatar} ${l.name}: ${l.icon} ${l.text}`).join(' · '),
@@ -684,6 +681,7 @@ watch(
     if (status === 'playing') void requestWakeLock()
     if (status === 'finished' && prevStatus === 'playing') {
       playSfx('fanfare')
+      flashScreen('rgba(236, 72, 153, 0.6)', 0.4)
       void fireConfetti(['#06b6d4', '#ec4899', '#eab308'])
       void releaseWakeLock()
     }
@@ -1030,6 +1028,11 @@ onBeforeUnmount(() => {
             :is-flipped="gameState.isCardFlipped"
             :is-hot-card="resolved.isHotCard"
             :can-interact="canAct && !isActionLocked && !isProcessing && !isAnyModalOpen"
+            :drawn-count="gameState.currentCardIndex + 1"
+            :total-cards="gameState.deck.length"
+            :show-phases="!isKingsCup"
+            :swipe-right-label="actionMode === 'task' && !activeVote ? 'Xong ✓' : ''"
+            :swipe-left-label="canTakePenalty && !activeVote ? (currentPlayer.isNonAlcohol ? 'Uống 🥤' : 'Uống 🍻') : ''"
             @flip="onFlip"
             @swipe-complete="onSwipeComplete"
             @swipe-penalty="onSwipePenalty"
@@ -1100,6 +1103,7 @@ onBeforeUnmount(() => {
               type="button"
               class="min-h-14 w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 text-base font-black text-zinc-950 shadow-lg transition active:translate-y-0.5 disabled:opacity-50"
               :disabled="isActionLocked || isProcessing"
+              :aria-busy="isActionLocked || isProcessing"
               @click="onFlip"
             >
               🃏 Lật bài
@@ -1125,6 +1129,7 @@ onBeforeUnmount(() => {
                       : 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-zinc-950'
                   "
                   :disabled="isActionLocked || isProcessing || Boolean(activeVote)"
+                  :aria-busy="isActionLocked || isProcessing"
                   @click="onPrimaryAction"
                 >
                   {{ primaryLabel }}

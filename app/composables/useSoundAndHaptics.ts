@@ -2,6 +2,7 @@ import { Howler } from 'howler'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { VibeLevel } from '~~/shared/types/game'
 import { useUserLocalStore } from '~/stores/userLocalStore'
+import { vary } from '~/utils/deckPhase'
 
 export type SfxName =
   | 'flip'
@@ -12,6 +13,9 @@ export type SfxName =
   | 'alarm-boom'
   | 'clink'
   | 'fanfare'
+  | 'deal'
+  | 'reveal'
+  | 'stamp'
 
 export type AudioTheme = VibeLevel | 'kings_cup'
 
@@ -33,9 +37,22 @@ const smartAudioMutedByScreen = ref(false)
 const screenAudioOverride = ref(false)
 const isWakeLockActive = ref(false)
 
+// iOS 17+: 'ambient' mixes our SFX over Spotify/Apple Music instead of pausing it
+function preferAmbientAudioSession() {
+  const nav = navigator as unknown as { audioSession?: { type: string } }
+  if (nav.audioSession && nav.audioSession.type !== 'ambient') {
+    try {
+      nav.audioSession.type = 'ambient'
+    } catch {
+      // Read-only on some engines
+    }
+  }
+}
+
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
   if (sharedAudioCtx) return sharedAudioCtx
+  preferAmbientAudioSession()
 
   const HowlerCtx = (Howler as unknown as { ctx?: AudioContext | null }).ctx
   if (HowlerCtx) {
@@ -123,140 +140,195 @@ function startProceduralBgm(theme: AudioTheme) {
   activeBgmNodes = { masterGain, oscA, oscB, lfo, lfoGain, filter }
 }
 
-function synthSfx(ctx: AudioContext, name: SfxName) {
-  const now = ctx.currentTime
+// Master SFX bus: every effect goes through a limiter so stacked sounds never clip
+let sfxBus: GainNode | null = null
+let noiseBuffer: AudioBuffer | null = null
 
-  if (name === 'flip' || name === 'swipe') {
-    // Crisp filtered noise whoosh + soft snap
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'triangle'
-    osc.frequency.setValueAtTime(name === 'flip' ? 280 : 210, now)
-    osc.frequency.exponentialRampToValueAtTime(name === 'flip' ? 680 : 420, now + 0.09)
-    gain.gain.setValueAtTime(0.14, now)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11)
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start(now)
-    osc.stop(now + 0.12)
-    return
-  }
+function getSfxBus(ctx: AudioContext): GainNode {
+  if (sfxBus && sfxBus.context === ctx) return sfxBus
+  const limiter = ctx.createDynamicsCompressor()
+  limiter.threshold.value = -12
+  limiter.knee.value = 6
+  limiter.ratio.value = 12
+  limiter.attack.value = 0.003
+  limiter.release.value = 0.18
+  const gain = ctx.createGain()
+  gain.gain.value = 0.85
+  gain.connect(limiter)
+  limiter.connect(ctx.destination)
+  sfxBus = gain
+  return gain
+}
 
-  if (name === 'shuffle') {
-    for (let i = 0; i < 4; i++) {
-      const t = now + i * 0.045
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(220 + i * 55, t)
-      osc.frequency.exponentialRampToValueAtTime(140, t + 0.035)
-      gain.gain.setValueAtTime(0.09, t)
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04)
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(t)
-      osc.stop(t + 0.045)
+function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer
+  const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  noiseBuffer = buffer
+  return buffer
+}
+
+interface ToneSpec {
+  type: OscillatorType
+  f0: number
+  f1?: number
+  at: number
+  dur: number
+  vol: number
+  attack?: number
+}
+
+function tone(ctx: AudioContext, out: AudioNode, s: ToneSpec) {
+  const osc = ctx.createOscillator()
+  const gain = ctx.createGain()
+  const attack = s.attack ?? 0.004
+  osc.type = s.type
+  osc.frequency.setValueAtTime(s.f0, s.at)
+  if (s.f1) osc.frequency.exponentialRampToValueAtTime(s.f1, s.at + s.dur)
+  gain.gain.setValueAtTime(0.0001, s.at)
+  gain.gain.exponentialRampToValueAtTime(s.vol, s.at + attack)
+  gain.gain.exponentialRampToValueAtTime(0.0001, s.at + s.dur)
+  osc.connect(gain)
+  gain.connect(out)
+  osc.start(s.at)
+  osc.stop(s.at + s.dur + 0.02)
+}
+
+interface NoiseSpec {
+  filter: BiquadFilterType
+  f0: number
+  f1?: number
+  q?: number
+  at: number
+  dur: number
+  vol: number
+  attack?: number
+}
+
+function noise(ctx: AudioContext, out: AudioNode, s: NoiseSpec) {
+  const src = ctx.createBufferSource()
+  src.buffer = getNoiseBuffer(ctx)
+  src.loop = true
+  const filter = ctx.createBiquadFilter()
+  filter.type = s.filter
+  filter.frequency.setValueAtTime(s.f0, s.at)
+  if (s.f1) filter.frequency.exponentialRampToValueAtTime(s.f1, s.at + s.dur)
+  filter.Q.value = s.q ?? 1
+  const gain = ctx.createGain()
+  const attack = s.attack ?? 0.003
+  gain.gain.setValueAtTime(0.0001, s.at)
+  gain.gain.exponentialRampToValueAtTime(s.vol, s.at + attack)
+  gain.gain.exponentialRampToValueAtTime(0.0001, s.at + s.dur)
+  src.connect(filter)
+  filter.connect(gain)
+  gain.connect(out)
+  src.start(s.at, Math.random() * 0.5)
+  src.stop(s.at + s.dur + 0.02)
+}
+
+export interface SfxOptions {
+  /** Pitch multiplier, e.g. per card type for the reveal chime */
+  pitch?: number
+  /** Darker, louder variant (intensity 3 reveal) */
+  intense?: boolean
+}
+
+function synthSfx(ctx: AudioContext, name: SfxName, opts: SfxOptions = {}) {
+  const out = getSfxBus(ctx)
+  const now = ctx.currentTime + 0.005
+  const p = vary(opts.pitch ?? 1, 0.04)
+  const v = vary(1, 0.05)
+
+  switch (name) {
+    case 'flip':
+      // Paper rush, then the snap of the card landing face up
+      noise(ctx, out, { filter: 'bandpass', f0: 2600 * p, f1: 1100 * p, q: 0.9, at: now, dur: 0.1, vol: 0.32 * v, attack: 0.012 })
+      tone(ctx, out, { type: 'sine', f0: 150 * p, f1: 70, at: now + 0.07, dur: 0.07, vol: 0.18 * v })
+      tone(ctx, out, { type: 'square', f0: 1900 * p, f1: 900, at: now + 0.075, dur: 0.018, vol: 0.05 * v, attack: 0.001 })
+      return
+    case 'swipe':
+      noise(ctx, out, { filter: 'bandpass', f0: 500 * p, f1: 3400 * p, q: 1.4, at: now, dur: 0.24, vol: 0.3 * v, attack: 0.07 })
+      return
+    case 'deal':
+      noise(ctx, out, { filter: 'bandpass', f0: 1900 * p, f1: 1300 * p, q: 1.1, at: now, dur: 0.06, vol: 0.2 * v, attack: 0.008 })
+      noise(ctx, out, { filter: 'highpass', f0: 3800 * p, at: now + 0.04, dur: 0.035, vol: 0.12 * v })
+      return
+    case 'shuffle':
+      for (let i = 0; i < 6; i++) {
+        const t = now + i * 0.042 + Math.random() * 0.012
+        noise(ctx, out, { filter: 'bandpass', f0: vary(2100, 0.15), f1: 1200, q: 1, at: t, dur: 0.045, vol: 0.16 * v, attack: 0.005 })
+      }
+      return
+    case 'tick':
+      tone(ctx, out, { type: 'sine', f0: 2100 * p, f1: 1500 * p, at: now, dur: 0.035, vol: 0.12 * v, attack: 0.001 })
+      noise(ctx, out, { filter: 'highpass', f0: 5000, at: now, dur: 0.012, vol: 0.08 * v })
+      return
+    case 'heartbeat':
+      for (const [offset, f] of [[0, 64], [0.15, 54]] as const) {
+        tone(ctx, out, { type: 'sine', f0: f * p, f1: 32, at: now + offset, dur: 0.16, vol: 0.55 * v, attack: 0.006 })
+        noise(ctx, out, { filter: 'lowpass', f0: 240, at: now + offset, dur: 0.08, vol: 0.2 * v })
+      }
+      return
+    case 'alarm-boom':
+      // Bass drop + debris noise + short siren on top
+      tone(ctx, out, { type: 'sine', f0: 130 * p, f1: 32, at: now, dur: 0.8, vol: 0.75 * v, attack: 0.006 })
+      tone(ctx, out, { type: 'sawtooth', f0: 70 * p, f1: 30, at: now, dur: 0.5, vol: 0.16 * v })
+      noise(ctx, out, { filter: 'lowpass', f0: 1400, f1: 110, at: now, dur: 0.7, vol: 0.5 * v, attack: 0.004 })
+      tone(ctx, out, { type: 'triangle', f0: 880 * p, f1: 440 * p, at: now + 0.02, dur: 0.42, vol: 0.1 * v })
+      return
+    case 'clink':
+      // Two glasses: inharmonic metal partials, the second slightly detuned and late
+      for (const [offset, base] of [[0, 1760], [0.07, 1975]] as const) {
+        const f = base * p
+        tone(ctx, out, { type: 'sine', f0: f, at: now + offset, dur: 0.55, vol: 0.11 * v, attack: 0.002 })
+        tone(ctx, out, { type: 'sine', f0: f * 2.76, at: now + offset, dur: 0.32, vol: 0.05 * v, attack: 0.002 })
+        tone(ctx, out, { type: 'sine', f0: f * 5.4, at: now + offset, dur: 0.14, vol: 0.025 * v, attack: 0.001 })
+      }
+      return
+    case 'fanfare': {
+      const notes = [523.25, 659.25, 783.99, 1046.5]
+      notes.forEach((f, i) => {
+        const last = i === notes.length - 1
+        const t = now + i * 0.075
+        tone(ctx, out, { type: 'triangle', f0: f * p, at: t, dur: last ? 0.6 : 0.2, vol: 0.13 * v, attack: 0.006 })
+        tone(ctx, out, { type: 'sine', f0: f * 2 * p, at: t, dur: last ? 0.45 : 0.14, vol: 0.04 * v })
+      })
+      // Closing chord shimmer
+      tone(ctx, out, { type: 'sine', f0: 659.25 * p, at: now + 0.225, dur: 0.6, vol: 0.06 * v, attack: 0.02 })
+      tone(ctx, out, { type: 'sine', f0: 783.99 * p, at: now + 0.225, dur: 0.6, vol: 0.05 * v, attack: 0.02 })
+      return
     }
-    return
-  }
-
-  if (name === 'tick') {
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = 'square'
-    osc.frequency.setValueAtTime(980, now)
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.035)
-    gain.gain.setValueAtTime(0.07, now)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04)
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start(now)
-    osc.stop(now + 0.045)
-    return
-  }
-
-  if (name === 'heartbeat') {
-    const beatOffsets = [0, 0.14]
-    for (const offset of beatOffsets) {
-      const t = now + offset
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(offset === 0 ? 78 : 66, t)
-      osc.frequency.exponentialRampToValueAtTime(34, t + 0.11)
-      gain.gain.setValueAtTime(0.24, t)
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13)
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(t)
-      osc.stop(t + 0.14)
+    case 'reveal': {
+      const base = 880 * p
+      if (opts.intense) {
+        // Sting: low hit + tense minor second on top
+        tone(ctx, out, { type: 'sine', f0: 110, f1: 55, at: now, dur: 0.35, vol: 0.45 * v })
+        tone(ctx, out, { type: 'sawtooth', f0: base / 2, at: now, dur: 0.3, vol: 0.05 * v })
+        tone(ctx, out, { type: 'sawtooth', f0: (base / 2) * 1.06, at: now, dur: 0.3, vol: 0.05 * v })
+        noise(ctx, out, { filter: 'highpass', f0: 6000, at: now, dur: 0.25, vol: 0.06 * v, attack: 0.01 })
+        return
+      }
+      tone(ctx, out, { type: 'sine', f0: base, at: now, dur: 0.32, vol: 0.08 * v, attack: 0.004 })
+      tone(ctx, out, { type: 'triangle', f0: base * 1.5, at: now + 0.06, dur: 0.38, vol: 0.06 * v, attack: 0.004 })
+      tone(ctx, out, { type: 'sine', f0: base * 3, at: now + 0.06, dur: 0.18, vol: 0.02 * v })
+      return
     }
-    return
+    case 'stamp':
+      tone(ctx, out, { type: 'sine', f0: 190 * p, f1: 48, at: now, dur: 0.18, vol: 0.6 * v, attack: 0.002 })
+      noise(ctx, out, { filter: 'lowpass', f0: 1600, f1: 300, at: now, dur: 0.1, vol: 0.4 * v, attack: 0.001 })
+      noise(ctx, out, { filter: 'highpass', f0: 4200, at: now, dur: 0.02, vol: 0.1 * v })
   }
+}
 
-  if (name === 'alarm-boom') {
-    // Low boom + alert chime
-    const bass = ctx.createOscillator()
-    const bassGain = ctx.createGain()
-    bass.type = 'sawtooth'
-    bass.frequency.setValueAtTime(150, now)
-    bass.frequency.exponentialRampToValueAtTime(40, now + 0.48)
-    bassGain.gain.setValueAtTime(0.22, now)
-    bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5)
-    bass.connect(bassGain)
-    bassGain.connect(ctx.destination)
-    bass.start(now)
-    bass.stop(now + 0.52)
-
-    const siren = ctx.createOscillator()
-    const sirenGain = ctx.createGain()
-    siren.type = 'triangle'
-    siren.frequency.setValueAtTime(520, now)
-    siren.frequency.setValueAtTime(660, now + 0.15)
-    siren.frequency.setValueAtTime(440, now + 0.3)
-    sirenGain.gain.setValueAtTime(0.14, now)
-    sirenGain.gain.exponentialRampToValueAtTime(0.001, now + 0.46)
-    siren.connect(sirenGain)
-    sirenGain.connect(ctx.destination)
-    siren.start(now)
-    siren.stop(now + 0.48)
-    return
-  }
-
-  if (name === 'clink') {
-    // Glass clink chime
-    const freqs = [1568, 2349]
-    for (const freq of freqs) {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(freq, now)
-      gain.gain.setValueAtTime(0.1, now)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28)
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(now)
-      osc.stop(now + 0.3)
-    }
-    return
-  }
-
-  if (name === 'fanfare') {
-    const notes = [523.25, 659.25, 783.99, 1046.5]
-    notes.forEach((freq, idx) => {
-      const t = now + idx * 0.08
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'triangle'
-      osc.frequency.setValueAtTime(freq, t)
-      gain.gain.setValueAtTime(0.12, t)
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26)
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(t)
-      osc.stop(t + 0.28)
-    })
-  }
+// One haptic signature per event; still fires in "Chỉ Rung" mode, skipped when rung is off
+const SFX_HAPTICS: Partial<Record<SfxName, number | number[]>> = {
+  flip: 15,
+  heartbeat: [24, 60, 24],
+  'alarm-boom': [120, 50, 160, 50, 240],
+  clink: [20, 40, 20],
+  fanfare: [30, 50, 40],
+  stamp: [45, 35, 80],
 }
 
 export function useSoundAndHaptics(defaultTheme: AudioTheme = 'party') {
@@ -301,12 +373,10 @@ export function useSoundAndHaptics(defaultTheme: AudioTheme = 'party') {
     }
   }
 
-  function playSfx(name: SfxName) {
-    if (name === 'flip') vibrate(18)
-    else if (name === 'heartbeat') vibrate([24, 60, 24])
-    else if (name === 'alarm-boom') vibrate([120, 60, 160])
-    else if (name === 'clink') vibrate([20, 40, 20])
-    else if (name === 'fanfare') vibrate([30, 50, 40])
+  function playSfx(name: SfxName, opts: SfxOptions = {}) {
+    const pattern = SFX_HAPTICS[name]
+    if (pattern) vibrate(pattern)
+    else if (name === 'reveal' && opts.intense) vibrate([30, 40, 30])
 
     if (!userStore.audioPrefs.sfxEnabled || isEffectiveAudioMuted.value) return
     const ctx = getAudioContext()
@@ -314,11 +384,11 @@ export function useSoundAndHaptics(defaultTheme: AudioTheme = 'party') {
     if (ctx.state === 'suspended') {
       void ctx.resume().then(() => {
         isAudioUnlocked.value = ctx.state === 'running'
-        synthSfx(ctx, name)
+        synthSfx(ctx, name, opts)
       })
       return
     }
-    synthSfx(ctx, name)
+    synthSfx(ctx, name, opts)
   }
 
   function setBgmTheme(theme: AudioTheme) {

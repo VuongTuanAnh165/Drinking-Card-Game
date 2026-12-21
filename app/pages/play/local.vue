@@ -21,6 +21,7 @@ import { useGameStore } from '~/stores/gameStore'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import type { Card, Player } from '~~/shared/types/game'
 import { type ActionMode, getCardActionMode, getPickerSetup, getPrimaryActionLabel } from '~/utils/cardAction'
+import { fireConfetti, flashScreen } from '~/utils/celebrate'
 
 
 usePageSeo({ title: 'Bàn chơi 1 máy — LẬT KÈO', description: SITE_DESCRIPTION, noindex: true })
@@ -259,11 +260,6 @@ function playAgain() {
   })
 }
 
-async function fireConfetti(colors: string[]) {
-  const { default: confetti } = await import('canvas-confetti')
-  void confetti({ particleCount: 140, spread: 90, origin: { y: 0.65 }, colors, disableForReducedMotion: true })
-}
-
 function shakeScreen() {
   isShaking.value = true
   setTimeout(() => {
@@ -293,8 +289,9 @@ watch(
   () => gameStore.lastKingsCupExplosionAt,
   () => {
     playSfx('alarm-boom')
+    flashScreen('rgba(250, 204, 21, 0.85)')
     shakeScreen()
-    void fireConfetti(['#eab308', '#facc15', '#10b981'])
+    void fireConfetti(['#eab308', '#facc15', '#fde68a', '#10b981'], 1.3)
   },
 )
 
@@ -302,7 +299,7 @@ watch(
   () => gameStore.lastPenaltyNotice,
   (notice) => {
     if (!notice || notice.lines.length === 0) return
-    playSfx('clink')
+    playSfx('stamp')
     if (game.value?.config.turnInterstitialEnabled === false) {
       toast.add({
         title: '🍻 Chốt phạt',
@@ -320,6 +317,7 @@ watch(
   (status, prevStatus) => {
     if (status === 'finished' && prevStatus === 'playing') {
       playSfx('fanfare')
+      flashScreen('rgba(236, 72, 153, 0.6)', 0.4)
       void fireConfetti(['#06b6d4', '#ec4899', '#eab308'])
       void releaseWakeLock()
     }
@@ -454,6 +452,11 @@ onBeforeUnmount(() => {
           :is-flipped="game.isCardFlipped"
           :is-hot-card="resolved.isHotCard"
           :can-interact="!isActionLocked && !isAnyModalOpen"
+          :drawn-count="game.currentCardIndex + 1"
+          :total-cards="game.deck.length"
+          :show-phases="!isKingsCup"
+          :swipe-right-label="actionMode === 'task' ? 'Xong ✓' : ''"
+          :swipe-left-label="canTakePenalty ? (currentPlayer.isNonAlcohol ? 'Uống 🥤' : 'Uống 🍻') : ''"
           @flip="onFlip"
           @swipe-complete="onSwipeComplete"
           @swipe-penalty="onSwipePenalty"
@@ -492,6 +495,7 @@ onBeforeUnmount(() => {
           type="button"
           class="min-h-14 w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 text-base font-black text-zinc-950 shadow-lg transition active:translate-y-0.5 disabled:opacity-50"
           :disabled="isActionLocked"
+          :aria-busy="isActionLocked"
           @click="onFlip"
         >
           🃏 Lật bài
@@ -517,6 +521,7 @@ onBeforeUnmount(() => {
                   : 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-zinc-950'
               "
               :disabled="isActionLocked"
+              :aria-busy="isActionLocked"
               @click="onPrimaryAction"
             >
               {{ primaryLabel }}
