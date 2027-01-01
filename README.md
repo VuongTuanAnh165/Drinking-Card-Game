@@ -1,6 +1,6 @@
 # LẬT KÈO — Lật bài là tới, Không lối thoát!
 
-Web game bài party / drinking card tiếng Việt (Nuxt 4 + Firebase + AI). Chơi 1 máy offline, phòng nhiều máy realtime qua mã 6 ký tự, màn TV/Livestream 16:9, Studio tự chế bộ bài và chia sẻ 1 chạm qua Zalo.
+Web game bài party / drinking card tiếng Việt (Nuxt 4 + Firebase + AI). Chơi 1 máy offline, phòng nhiều máy realtime qua mã 6 ký tự (hỗ trợ Video/Voice Call Online 3 tầng dự phòng), MC Đọc Bài tiếng Việt 3 tầng, màn TV/Livestream 16:9, Studio tự chế bộ bài và chia sẻ 1 chạm qua Zalo.
 
 ## Chạy dự án
 
@@ -35,6 +35,9 @@ Xem `.env.example`. Tóm tắt:
 | `HMAC_SECRET_KEY` | Ký cookie quota AI + băm IP — **bắt buộc ở production** (`openssl rand -hex 32`) |
 | `NUXT_PUBLIC_SITE_URL` | Link chia sẻ, canonical, ảnh OG (VD `https://latkeo.vercel.app`) |
 | `NUXT_PUBLIC_GTAG_ID` | Google Analytics 4 — bỏ trống thì không tải gtag |
+| `NUXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Video/Voice Call tầng 1 (LiveKit Cloud Free, tối đa 8 người + TV). Bỏ trống sẽ tự trượt sang P2P 0đ |
+| `METERED_APP_NAME`, `METERED_API_KEY` | TURN Server vượt 4G/NAT cho tầng dự phòng WebRTC P2P (bỏ trống dùng Google STUN) |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `GEMINI_TTS_MODEL` | Giọng MC đọc bài Cloud (tầng 2 khi máy thiếu giọng `vi-VN` hoặc người chơi chọn Giọng AI) |
 
 ## Deploy Vercel
 
@@ -51,10 +54,12 @@ Xem `.env.example`. Tóm tắt:
    npx firebase-tools deploy --only firestore:rules --project <project-id>
    ```
    Nên thử các luồng phòng chơi trên **Rules Playground** trước khi mở cho người dùng.
-3. Bật **TTL** cho trường `expiresAt` ở 3 collection (Firestore → TTL policies):
+3. Bật **TTL** cho trường `expiresAt` ở 5 collection (Firestore → TTL policies):
    - `rooms` (phòng tự xoá sau 6 giờ)
    - `shared_decks` (mã chia sẻ bộ bài sống 30 ngày)
-   - `ai_quotas` (quota AI theo IP, giữ 48 giờ)
+   - `ai_quotas` (quota AI & TTS theo IP, giữ 48 giờ)
+   - `rtc_peers` (subcollection danh sách peer gọi P2P dự phòng, tự xoá sau 2 giờ)
+   - `rtc_signals` (subcollection tín hiệu WebRTC SDP/ICE dự phòng, tự xoá sau 2 giờ)
 
 ## PWA & Offline
 

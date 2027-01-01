@@ -94,6 +94,7 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
+import { useCardNarrator } from '~/composables/useCardNarrator'
 import { useSoundAndHaptics } from '~/composables/useSoundAndHaptics'
 import { createId } from '~/utils/createId'
 import { timerRemainingSeconds } from '~/utils/roomTurn'
@@ -127,6 +128,7 @@ const emit = defineEmits<{
 }>()
 
 const { playSfx, unlockAudio } = useSoundAndHaptics()
+const { stopSpeaking } = useCardNarrator()
 
 const isRunning = ref(false)
 const isExploded = ref(false)
@@ -151,6 +153,7 @@ function explode(announce: boolean) {
   isExploded.value = true
   remainingSeconds.value = 0
   if (!announce) return
+  stopSpeaking()
   playSfx('alarm-boom')
   emit('expired')
 }
@@ -171,8 +174,10 @@ function runCountdown(timer: LocalTimer) {
     if (left === remainingSeconds.value) return
     remainingSeconds.value = left
     if (left <= 0) return explode(true)
-    if (left <= 3) playSfx('heartbeat')
-    else if (props.isBomb || left <= 6) playSfx('tick')
+    if (left <= 3) {
+      stopSpeaking()
+      playSfx('heartbeat')
+    } else if (props.isBomb || left <= 6) playSfx('tick')
   }, 250)
 }
 

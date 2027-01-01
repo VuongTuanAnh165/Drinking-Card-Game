@@ -325,44 +325,44 @@ ELEVENLABS_API_KEY=
 
 ## 5. Lộ Trình Triển Khai Chi Tiết (`Task V1 → V7`)
 
-- [ ] **Task V1 — Hạ tầng Headers, RuntimeConfig, Types/Schemas & iOS Audio Session:**
+- [x] **Task V1 — Hạ tầng Headers, RuntimeConfig, Types/Schemas & iOS Audio Session:**
   * Cập nhật `nuxt.config.ts`, `vercel.json` (`Permissions-Policy` mở `camera=(self), microphone=(self)` riêng cho `/room/**` & `/screen/**`, thêm `runtimeConfig`), `.env.example`.
   * Tạo `shared/types/call.ts`; cập nhật `shared/types/game.ts`, `shared/schemas/gameSchemas.ts` (`enableVideoCall`, `CallTokenInputSchema`, `TtsSpeakInputSchema`), `app/stores/userLocalStore.ts` (`ttsAutoRead`, `ttsPreferCloud`), `app/composables/useSoundAndHaptics.ts` (`setCallAudioActive`).
   * *Verify:* `npx vitest run` & `npx nuxt typecheck`.
 
-- [ ] **Task V2 — Hệ Thống MC Đọc Bài Tiếng Việt 3 Tầng (`ttsFormatter`, `/api/tts/speak`, `useCardNarrator`):**
+- [x] **Task V2 — Hệ Thống MC Đọc Bài Tiếng Việt 3 Tầng (`ttsFormatter`, `/api/tts/speak`, `useCardNarrator`):**
   * Tạo `app/utils/ttsFormatter.ts` (lọc Emoji, chuẩn hóa bài Tây/đơn vị/phần trăm phạt).
   * Tạo `server/utils/ttsFallback.ts` (ElevenLabs Flash v2.5 → Gemini Flash-Lite/Flash TTS + `pcm24kToWav` 44-byte WAV header) và `server/api/tts/speak.post.ts` (Signed Cookie `latkeo_tts` 12/ngày + Firestore IP Quota `tts_` 25/ngày).
   * Tạo `app/composables/useCardNarrator.ts` (chấm điểm voice `vi-VN`, LRU Blob cache 30 mục, auto-cancel, Smart TV mute, hook Auto Mic-Ducking).
   * Viết `tests/cardNarratorAndTts.test.ts` (test xóa Emoji, đọc lá King's Cup `K♠`, tạo header RIFF/WAVE 24kHz chuẩn byte-level, chọn voice `vi-VN`, chặn fallback sang voice `en-US`, rate-limit TTS).
   * *Verify:* `npx vitest run` & `npx nuxt typecheck`.
 
-- [ ] **Task V3 — Server Video Call Token, Zero-Dep LiveKit JWT/Twirp, Metered TURN & `firestore.rules`:**
+- [x] **Task V3 — Server Video Call Token, Zero-Dep LiveKit JWT/Twirp, Metered TURN & `firestore.rules`:**
   * Cài `livekit-client` (client-only lazy chunk; server **không** cài `livekit-server-sdk`).
   * Tạo `server/utils/livekitServer.ts` (HS256 JWT bằng `node:crypto` + Twirp JSON `CreateRoom` probe), `server/utils/turnCredentials.ts` (Metered cache 10p + Google STUN), `server/utils/callProvider.ts` (Fast-path `0.2ms` + Fallback `p2p`), `server/api/call/token.post.ts`.
   * Cập nhật `firestore.rules` (khóa `callProvider`/`callFallbackReason` từ client; rules tối ưu 1-read cho `rtc_peers` & `rtc_signals`) và `app/utils/roomSync.ts` (`normalizeRoom`).
   * Viết `tests/callTokenAndFallback.test.ts` (verify cấu trúc JWT HS256, Fast-path không gọi mạng thừa, LiveKit 402/429/timeout → ghi `callProvider: 'p2p'`, chống hạ tầng oan khi LiveKit vẫn khỏe, Metered fallback).
   * *Verify:* `npx vitest run` & `npx nuxt typecheck`.
 
-- [ ] **Task V4 — Client Video Drivers (`livekitDriver`, `p2pDriver` ICE Batching) & `useVideoCall`:**
+- [x] **Task V4 — Client Video Drivers (`livekitDriver`, `p2pDriver` ICE Batching) & `useVideoCall`:**
   * Tạo `app/utils/call/types.ts`, `mediaConstraints.ts`, `livekitDriver.ts` (dynamic import), `p2pDriver.ts` (Perfect Negotiation, ICE Batching `180ms`, giới hạn 5 peer phát, cap 220 kbps, auto-delete signal & peer, `AnalyserNode` active speaker).
   * Tạo `app/composables/useVideoCall.ts` (đồng bộ `room.callProvider`, Watcher Mode, WebView detection, hỗ trợ `setTemporaryMicMute` cho Auto Mic-Ducking khi MC đọc bài, giải phóng sạch camera khi rời trang).
   * Viết `tests/videoCallFallback.test.ts`.
   * *Verify:* `npx vitest run` & `npx nuxt typecheck`.
 
-- [ ] **Task V5 — UI Components Cho Video Call & Nút MC Đọc Bài Chuẩn Neon Tabletop:**
+- [x] **Task V5 — UI Components Cho Video Call & Nút MC Đọc Bài Chuẩn Neon Tabletop:**
   * Cập nhật `PlayingCard.vue` (nút `🔊` / `⏹️` có `@pointerdown.stop` & `@click.stop` + hiệu ứng sóng âm nhẹ) và `AudioController.vue` (thêm công tắc `🗣️ MC tự đọc bài` & nguồn giọng).
   * Tạo `app/components/call/VideoTile.vue`, `VideoCallBar.vue`, `VideoSpotlightPip.vue`, `VideoGalleryDrawer.vue` (nút `>= 48px`, `playsinline`, chỉ animate `transform`/`opacity`).
   * *Verify:* `npx nuxt typecheck`.
 
-- [ ] **Task V6 — Tích Hợp Đầy Đủ Vào Chơi 1 Máy, Phòng Online, Vote 8 Giây & Màn Hình TV 16:9:**
+- [x] **Task V6 — Tích Hợp Đầy Đủ Vào Chơi 1 Máy, Phòng Online, Vote 8 Giây & Màn Hình TV 16:9:**
   * `play/local.vue`: gắn MC Đọc Bài (bấm nút `🔊` + tự đọc khi bật `ttsAutoRead` + tự dừng khi chuyển lượt).
   * `CreateRoomPanel.vue`: thêm công tắc Opt-in **"📹 Phòng Online (Camera & Mic)"**.
   * `VoteModal.vue` & `room/[code].vue`: gắn Video Call + Spotlight PiP + nhúng `<VideoTile>` vào đầu popup Vote 8s + MC Đọc Bài có Auto Mic-Ducking.
   * `screen/[code].vue`: gắn MC Game Show trên TV + khung Camera Spotlight ở cột trái (tự che khi bật Chế độ Livestream).
   * *Verify:* `npx vitest run` & `npx nuxt typecheck`.
 
-- [ ] **Task V7 — Kiểm Định Tổng Thể, Kiểm Chứng Bundle Offline & Gate Build Production:**
+- [x] **Task V7 — Kiểm Định Tổng Thể, Kiểm Chứng Bundle Offline & Gate Build Production:**
   * Quét Anti-Sloppy toàn repo (`0 TODO/FIXME`, `0 any`, `0 alert()`, `0 secret lộ client`).
   * Kiểm chứng `.vercel/output/static`: 0 secret bị lộ, `livekit-client` tách riêng ở async chunk không nạp vào `/play/local`.
   * Chạy pass 100% cả 3 cổng: `npx vitest run` + `npx nuxt typecheck` + `npm run build`, và cập nhật `README.md`.
