@@ -29,6 +29,7 @@ import {
   normalizeRoom,
   planJoin,
   planLobbyQuit,
+  planLobbyScenario,
   planStartGame,
   roomToGameState,
   skipAfkTurnState,
@@ -315,11 +316,8 @@ export function useFirebaseRoom() {
     return transact((current) => planStartGame(current, uid.value, Date.now()))
   }
 
-  /** Host only, lobby only (rules freeze aiCards once the game starts): AI opening cards for every device's deck. */
-  function setLobbyAiCards(cards: Card[]): Promise<boolean> {
-    return transact((current) =>
-      current.hostId === uid.value && current.status === 'lobby' ? { aiCards: cards, updatedAt: Date.now() } : {},
-    )
+  function setLobbyScenario(scenario: { cards: Card[]; scenarioBrief: string; aiDirectorOnly: boolean }): Promise<boolean> {
+    return transact((current) => planLobbyScenario(current, uid.value, scenario, Date.now()))
   }
 
   function skipAfkTurn(): Promise<boolean> {
@@ -385,7 +383,12 @@ export function useFirebaseRoom() {
   /** Edits own profile fields via `playersMap.<uid>.<field>` dot paths. */
   async function updateMyPlayer(fields: EditablePlayerFields): Promise<boolean> {
     const parsed = HostProfileInputSchema.partial().safeParse(fields)
-    if (!roomRef || !me.value || !parsed.success) return false
+    if (!roomRef || !me.value) return false
+    if (!parsed.success) {
+      actionError.value = 'invalid_profile'
+      return false
+    }
+    actionError.value = null
     const patch: Record<string, unknown> = { updatedAt: Date.now() }
     for (const [key, value] of Object.entries(parsed.data)) {
       if (value !== undefined) patch[`playersMap.${uid.value}.${key}`] = value
@@ -423,7 +426,7 @@ export function useFirebaseRoom() {
     leave,
     applyAction,
     startGame,
-    setLobbyAiCards,
+    setLobbyScenario,
     skipAfkTurn,
     takeoverHost,
     castVote,

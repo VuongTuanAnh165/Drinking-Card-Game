@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { createInitialGameState, createPlayerEntity } from '~/composables/useGameEngine'
 import { resolveCardVariables } from '~/composables/useSeededShuffle'
 import { getDeckForConfig } from '~/data/decks'
-import { planStartGame, roomToGameState } from '~/utils/roomSync'
+import { planLobbyScenario, planStartGame, roomToGameState } from '~/utils/roomSync'
+import { countActs, toAiPlayers } from '~/utils/scenario'
+import { AiGenerateInputSchema } from '~~/shared/schemas/gameSchemas'
 import { buildUserPrompt, staticSmartMatch } from '~~/server/utils/aiFallback'
 import type { GameRoom } from '~~/shared/types/game'
 
@@ -14,6 +16,18 @@ const config = {
 } as const
 
 const players = ['a', 'b', 'c'].map((id) => createPlayerEntity({ id, name: id, avatar: '🦊', isNonAlcohol: false }))
+
+function lobbyRoom(): GameRoom {
+  const [a, b, c] = players
+  return {
+    id: 'ABC234', hostId: 'a', status: 'lobby', config: { ...config, deckSize: 60 },
+    playersMap: { a: a!, b: { ...b!, status: 'quit' }, c: c! }, playerOrder: ['b', 'a', 'c'],
+    turnDirection: 1, deckSeed: 7, excludedCardIds: [], customCards: [], aiCards: [], hotCardsQueue: [],
+    currentTurnUid: '', currentCardIndex: 0, isCardFlipped: false, activeTimer: null, activeVote: null,
+    activeRules: [], linkedPairs: [], kingsCupDrawnKings: 0, lastTurnPlayedHotCard: false,
+    hasScreenAudio: false, lastReaction: null, turnUpdatedAt: 0, updatedAt: 0, expiresAt: new Date(9e12),
+  }
+}
 
 describe('Trộn bài AI với kho tĩnh', () => {
   const aiCards = staticSmartMatch('party', 'họp lớp cấp 3', 20, () => 0.3, { playerCount: 3, preserveArc: true })
@@ -30,15 +44,7 @@ describe('Trộn bài AI với kho tĩnh', () => {
 
 describe('Ghế đã rời phòng chờ', () => {
   it('bị bỏ khỏi playerOrder khi bắt đầu, nên bàn còn 2 người không dính lá cần 3 người', () => {
-    const [a, b, c] = players
-    const room: GameRoom = {
-      id: 'ABC234', hostId: 'a', status: 'lobby', config: { ...config, deckSize: 60 },
-      playersMap: { a: a!, b: { ...b!, status: 'quit' }, c: c! }, playerOrder: ['b', 'a', 'c'],
-      turnDirection: 1, deckSeed: 7, excludedCardIds: [], customCards: [], aiCards: [], hotCardsQueue: [],
-      currentTurnUid: '', currentCardIndex: 0, isCardFlipped: false, activeTimer: null, activeVote: null,
-      activeRules: [], linkedPairs: [], kingsCupDrawnKings: 0, lastTurnPlayedHotCard: false,
-      hasScreenAudio: false, lastReaction: null, turnUpdatedAt: 0, updatedAt: 0, expiresAt: new Date(9e12),
-    }
+    const room = lobbyRoom()
     expect(planStartGame(room, 'c', 1)).toEqual({})
     const patch = planStartGame(room, 'a', 1)
     expect(patch).toMatchObject({ status: 'playing', playerOrder: ['a', 'c'], currentTurnUid: 'a' })
@@ -95,5 +101,35 @@ describe('resolveCardVariables', () => {
       expect(random).not.toBe(next)
     }
     expect(resolveCardVariables('{nextPlayer}|{randomPlayer}', a!, [a!, b!], b!, 11, 0)).toBe('b|b')
+  })
+})
+
+describe('Kịch bản AI ở phòng chờ', () => {
+  const cards = staticSmartMatch('party', 'họp lớp', 12, () => 0.5, { preserveArc: true })
+  const scenario = { cards, scenarioBrief: 'Họp lớp', aiDirectorOnly: true }
+
+  it('chỉ chủ phòng, chỉ lúc chờ; ghi bài và cấu hình trong một lần', () => {
+    const room = lobbyRoom()
+    expect(planLobbyScenario(room, 'a', scenario, 5)).toEqual({
+      aiCards: cards, 'config.scenarioBrief': 'Họp lớp', 'config.aiDirectorOnly': true, updatedAt: 5,
+    })
+    expect(planLobbyScenario(room, 'c', scenario, 5)).toEqual({})
+    expect(planLobbyScenario({ ...room, status: 'playing' }, 'a', scenario, 5)).toEqual({})
+  })
+
+  it('bỏ kịch bản thì tắt luôn chế độ chỉ chơi bài riêng', () => {
+    expect(planLobbyScenario(lobbyRoom(), 'a', { ...scenario, cards: [] }, 5)).toMatchObject({ aiCards: [], 'config.aiDirectorOnly': false })
+  })
+
+  it('đếm đủ lá theo 3 hồi', () => {
+    expect(countActs(cards).reduce((a, b) => a + b)).toBe(cards.length)
+    expect(countActs(cards).every((n) => n > 0)).toBe(true)
+  })
+
+  it('hồ sơ gửi AI khớp schema nghiêm ngặt của API và không kèm id', () => {
+    const body = { purpose: 'director', vibe: 'party', prompt: 'Họp lớp', count: 20, turnstileToken: 't', tableMode: 'local' }
+    const sent = toAiPlayers([{ ...players[0]!, personaTags: ['💸 Cháy túi'], secretNote: 'Nợ 200k' }, players[1]!])
+    expect(sent).toEqual([{ name: 'a', isNonAlcohol: false, personaTags: ['💸 Cháy túi'], secretNote: 'Nợ 200k' }, { name: 'b', isNonAlcohol: false }])
+    expect(AiGenerateInputSchema.safeParse({ ...body, players: sent }).success).toBe(true)
   })
 })

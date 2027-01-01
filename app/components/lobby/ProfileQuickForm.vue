@@ -61,6 +61,15 @@
       </div>
     </div>
 
+    <PersonaFields
+      v-if="showPersona"
+      v-model:tags="personaTags"
+      v-model:note="secretNote"
+      note-label="🤫 Mật báo ẩn danh cho AI Đạo Diễn (tùy chọn)"
+      note-placeholder="VD: Có người trong bàn vẫn giữ ảnh người yêu cũ..."
+      note-hint="Không hiện trên bàn và AI không biết ai gửi. Đừng ghi chuyện thật sự riêng tư."
+    />
+
     <button
       type="submit"
       class="min-h-14 w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 text-base font-black text-zinc-950 transition active:translate-y-0.5 disabled:opacity-40"
@@ -73,12 +82,16 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import PersonaFields from '~/components/lobby/PersonaFields.vue'
 import { QUICK_NON_ALCOHOL_OPTIONS } from '~/data/penalties'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import type { JoinProfile } from '~/utils/roomSync'
 import type { Player } from '~~/shared/types/game'
 
-const props = defineProps<{ submitLabel: string; busy: boolean; disabled?: boolean }>()
+const props = withDefaults(
+  defineProps<{ submitLabel: string; busy: boolean; disabled?: boolean; secretNote?: string; showPersona?: boolean }>(),
+  { secretNote: '', showPersona: true },
+)
 
 const emit = defineEmits<{
   submit: [profile: JoinProfile]
@@ -99,6 +112,8 @@ const avatar = ref(saved.avatar || AVATAR_POOL[0]!)
 const gender = ref<Player['gender']>(saved.gender)
 const isNonAlcohol = ref(saved.isNonAlcohol)
 const customPenaltyText = ref(saved.customPenaltyText ?? '')
+const personaTags = ref<string[]>([...(saved.personaTags ?? [])])
+const secretNote = ref(props.secretNote)
 
 const profile = computed<JoinProfile | null>(() => {
   const cleanName = name.value.trim()
@@ -110,6 +125,9 @@ const profile = computed<JoinProfile | null>(() => {
     ...(gender.value ? { gender: gender.value } : {}),
     isNonAlcohol: isNonAlcohol.value,
     ...(isNonAlcohol.value && penalty ? { customPenaltyText: penalty } : {}),
+    // Sent even when empty, so clearing them in the lobby really clears them
+    personaTags: personaTags.value,
+    secretNote: secretNote.value.trim(),
   }
 })
 
@@ -121,7 +139,8 @@ function cycleAvatar() {
 function submit() {
   const value = profile.value
   if (!value || props.busy || props.disabled) return
-  userStore.updateProfile({ ...value, gender: value.gender, customPenaltyText: value.customPenaltyText ?? '' })
+  const { secretNote: _notSaved, ...saveable } = value
+  userStore.updateProfile({ ...saveable, gender: value.gender, customPenaltyText: value.customPenaltyText ?? '' })
   emit('submit', value)
 }
 </script>

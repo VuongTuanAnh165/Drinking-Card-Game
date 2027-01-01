@@ -1,4 +1,4 @@
-import type { GameRoom, Player } from '~~/shared/types/game'
+import type { Card, GameRoom, Player } from '~~/shared/types/game'
 import { MAX_ROOM_PLAYERS } from '~~/shared/utils/room'
 import {
   type GameState,
@@ -29,7 +29,7 @@ export type RoomErrorCode =
 export const ROOM_ERROR_MESSAGES: Record<RoomErrorCode, string> = {
   unconfigured: 'Chế độ nhiều máy đang bảo trì. Chơi 1 máy offline vẫn mượt nhé!',
   auth_failed: 'Không kết nối được phiên chơi. Kiểm tra mạng rồi thử lại nhé.',
-  invalid_profile: 'Tên hoặc avatar chưa hợp lệ, sửa lại giúp mình nhé.',
+  invalid_profile: 'Tên, avatar hoặc mật báo chưa hợp lệ (có thể do từ thô tục), sửa lại giúp mình nhé.',
   not_found: 'Không tìm thấy phòng này. Kiểm tra lại mã 6 ký tự nhé.',
   expired: 'Phòng đã hết hạn (quá 6 giờ). Tạo phòng mới để chơi tiếp nhé!',
   full: 'Phòng đã đủ 16 người rồi.',
@@ -220,6 +220,22 @@ export function planStartGame(room: GameRoom, actorUid: string, now: number): Re
     },
     now,
   )
+}
+
+/** Host only, lobby only (rules freeze the deck inputs once the game starts): AI cards and how they are mixed, in one write. */
+export function planLobbyScenario(
+  room: GameRoom,
+  actorUid: string,
+  scenario: { cards: Card[]; scenarioBrief: string; aiDirectorOnly: boolean },
+  now: number,
+): Record<string, unknown> {
+  if (room.hostId !== actorUid || room.status !== 'lobby') return {}
+  return {
+    aiCards: scenario.cards,
+    'config.scenarioBrief': scenario.scenarioBrief,
+    'config.aiDirectorOnly': scenario.aiDirectorOnly && scenario.cards.length > 0,
+    updatedAt: now,
+  }
 }
 
 /** Host may skip a turn that has not progressed for 20s (player offline or idle); a running card timer counts as progress until it ends. */
