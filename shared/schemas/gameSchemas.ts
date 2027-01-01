@@ -59,6 +59,26 @@ export function sanitizeVietnameseCardText(raw: string): string {
   })
 }
 
+/**
+ * Unwraps `{RealName}` -> `RealName` when an AI model accidentally wraps a known player's real name
+ * in curly braces, while leaving unknown `{hacker}` tags intact so `sanitizeVietnameseCardText` strips them.
+ */
+export function unwrapKnownPlayerNameTags(raw: string, knownPlayerNames: readonly string[] = []): string {
+  if (!knownPlayerNames.length) return raw
+  const lookup = new Map<string, string>()
+  for (const name of knownPlayerNames) {
+    const clean = name.normalize('NFC').trim()
+    if (clean) lookup.set(clean.toLowerCase(), clean)
+  }
+  if (lookup.size === 0) return raw
+  return raw.replace(/\{([^{}]+)\}/g, (full, inner: string) => {
+    const key = inner.normalize('NFC').trim().toLowerCase()
+    if (key in TAG_NORMALIZATION_MAP) return full
+    const matchedName = lookup.get(key)
+    return matchedName ?? full
+  })
+}
+
 export const TableTypeSchema = z.enum(['deck', 'kings_cup'], {
   error: 'Kiểu bàn chơi không hợp lệ.',
 })
@@ -137,6 +157,8 @@ export const CardSchema = z.object({
   durationTurns: z.number().int().min(1).max(10).optional(),
   functionEffect: FunctionEffectSchema.optional(),
   isAiGenerated: z.boolean().optional(),
+  minPlayers: z.number().int().min(2).max(16).optional(),
+  inPersonOnly: z.boolean().optional(),
   suit: CardSuitSchema.optional(),
   rank: CardRankSchema.optional(),
   kingsCupAction: KingsCupActionSchema.optional(),
@@ -176,6 +198,11 @@ export const HostProfileInputSchema = z.object({
   gender: z.enum(['male', 'female', 'other']).optional(),
   isNonAlcohol: z.boolean().default(false),
   customPenaltyText: SafeTextSchema.pipe(z.string().max(80)).optional(),
+  personaTags: z
+    .array(SafeTextSchema.pipe(z.string().min(1).max(36)))
+    .max(3, 'Chọn tối đa 3 nhãn trạng thái.')
+    .optional(),
+  secretNote: SafeTextSchema.pipe(z.string().max(160, 'Mật báo tối đa 160 ký tự.')).optional(),
 }).strict()
 
 export const RoomConfigInputSchema = z.object({
@@ -186,6 +213,8 @@ export const RoomConfigInputSchema = z.object({
   defaultPenalty: PenaltyTypeSchema,
   useCustomDeckOnly: z.boolean().optional(),
   enableVideoCall: z.boolean().optional(),
+  scenarioBrief: SafeTextSchema.pipe(z.string().max(500, 'Kịch bản bàn tối đa 500 ký tự.')).optional(),
+  aiDirectorOnly: z.boolean().optional(),
   kingsCupCustomRules: z
     .partialRecord(
       CardRankSchema,
@@ -213,8 +242,19 @@ export const RoomCreateInputSchema = z.object({
     .optional(),
 }).strict()
 
+export const AiPlayerProfileSchema = z.object({
+  name: SafeTextSchema.pipe(z.string().min(1).max(24)),
+  gender: z.enum(['male', 'female', 'other']).optional(),
+  personaTags: z
+    .array(SafeTextSchema.pipe(z.string().min(1).max(36)))
+    .max(3)
+    .optional(),
+  secretNote: SafeTextSchema.pipe(z.string().max(160)).optional(),
+  isNonAlcohol: z.boolean().optional(),
+}).strict()
+
 export const AiGenerateInputSchema = z.object({
-  purpose: z.enum(['opening', 'hot_card', 'studio'], {
+  purpose: z.enum(['opening', 'director', 'hot_card', 'studio'], {
     error: 'Mục đích tạo bài AI không hợp lệ.',
   }),
   vibe: VibeLevelSchema,
@@ -222,13 +262,18 @@ export const AiGenerateInputSchema = z.object({
     z
       .string()
       .min(2, 'Vui lòng mô tả ngắn bối cảnh bàn tiệc.')
-      .max(200, 'Mô tả bối cảnh tối đa 200 ký tự.'),
+      .max(500, 'Mô tả bối cảnh tối đa 500 ký tự.'),
   ),
   playerNames: z
     .array(SafeTextSchema.pipe(z.string().min(1).max(24)))
     .max(16, 'Tối đa 16 tên người chơi.')
     .optional(),
-  count: z.number().int().min(1).max(20, 'Số lượng thẻ AI mỗi lần tối đa 20 lá.'),
+  players: z
+    .array(AiPlayerProfileSchema)
+    .max(16, 'Tối đa 16 hồ sơ người chơi.')
+    .optional(),
+  tableMode: z.enum(['local', 'online_room', 'online_video']).optional(),
+  count: z.number().int().min(1).max(24, 'Số lượng thẻ AI mỗi lần tối đa 24 lá.'),
   turnstileToken: z.string().trim().min(1, 'Thiếu xác thực Turnstile.').max(2048),
 }).strict()
 

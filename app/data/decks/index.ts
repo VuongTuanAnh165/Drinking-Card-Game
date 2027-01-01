@@ -38,11 +38,39 @@ export const ALL_STATIC_CARDS: Card[] = [
 const TRUTH_OR_DRINK_TYPES = new Set<CardType>(['truth', 'group', 'function', 'global_rule'])
 const DO_OR_DRINK_TYPES = new Set<CardType>(['dare', 'duel', 'time_bomb', 'group', 'function'])
 
+export interface DeckContextFilter {
+  playerCount?: number
+  isRemote?: boolean
+}
+
 /**
- * Returns the static deck filtered for a given Vibe and gameplay filter.
+ * Checks whether a single card makes mechanical and physical sense for the given table context.
+ * - 2-player tables drop `reverse` (which is a no-op with 2 seats) and cards marked `minPlayers >= 3`.
+ * - Remote/Video-Call tables drop cards marked `inPersonOnly: true`.
  */
-export function getDeckForConfig(vibe: VibeLevel, filter: DeckFilter): Card[] {
-  const vibeCards = DECKS_BY_VIBE[vibe]
+export function isCardCompatibleWithContext(card: Card, context?: DeckContextFilter): boolean {
+  if (!context) return true
+  if (context.playerCount !== undefined && context.playerCount > 0 && context.playerCount <= 2) {
+    if (card.functionEffect === 'reverse') return false
+    if ((card.minPlayers ?? 2) > context.playerCount) return false
+  } else if (context.playerCount !== undefined && context.playerCount > 2) {
+    if ((card.minPlayers ?? 2) > context.playerCount) return false
+  }
+  if (context.isRemote && card.inPersonOnly) {
+    return false
+  }
+  return true
+}
+
+/**
+ * Returns the static deck filtered for a given Vibe, gameplay filter, and table context (player count / remote).
+ */
+export function getDeckForConfig(
+  vibe: VibeLevel,
+  filter: DeckFilter,
+  context?: DeckContextFilter,
+): Card[] {
+  const vibeCards = DECKS_BY_VIBE[vibe].filter((card) => isCardCompatibleWithContext(card, context))
 
   if (filter === 'truth_or_drink') {
     return vibeCards.filter((card) => TRUTH_OR_DRINK_TYPES.has(card.type))

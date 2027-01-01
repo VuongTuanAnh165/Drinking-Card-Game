@@ -218,7 +218,7 @@
     </div>
   </div>
 
-  <!-- Tiến độ ván: nhịp 20/50/30 -->
+  <!-- Tiến độ ván: nhịp 15/50/35 -->
   <div v-if="totalCards > 0" class="mt-4 flex items-center gap-2 px-1">
     <div
       class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"
@@ -267,7 +267,7 @@ const props = withDefaults(
     /** Number of the card currently on the table (1-based) */
     drawnCount?: number
     totalCards?: number
-    /** Colour the progress bar by the 20/50/30 heat phases (off for King's Cup) */
+    /** Colour the progress bar by the 15/50/35 heat phases (off for King's Cup) */
     showPhases?: boolean
     /** Empty label = that swipe direction does nothing for this card */
     swipeRightLabel?: string

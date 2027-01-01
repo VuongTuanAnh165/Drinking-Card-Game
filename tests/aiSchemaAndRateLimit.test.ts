@@ -14,6 +14,7 @@ import {
 } from '~~/server/utils/aiFallback'
 import {
   AI_DEVICE_DAILY_LIMIT,
+  AI_IP_DAILY_LIMIT,
   HOT_CARD_COOLDOWN_MS,
   consumeDeviceQuota,
   consumeIpQuota,
@@ -150,7 +151,7 @@ describe('Chuỗi AI 7 bước', () => {
   })
 })
 
-describe('HMAC Signed Cookie (5 lượt/ngày, cooldown 60s hot_card)', () => {
+describe('HMAC Signed Cookie (8 lượt/ngày, cooldown 60s hot_card)', () => {
   it('ký/verify đúng, giả mạo hoặc sai secret bị coi như thiết bị mới', () => {
     const state = { day: quotaDay(NOW), count: 3, lastHotAt: NOW - 1000 }
     const cookie = encodeDeviceCookie(state, SECRET)
@@ -164,10 +165,10 @@ describe('HMAC Signed Cookie (5 lượt/ngày, cooldown 60s hot_card)', () => {
     expect(decodeDeviceCookie(undefined, SECRET, NOW).count).toBe(0)
   })
 
-  it('cho đúng 5 lượt/ngày rồi 429, sang ngày mới thì reset', () => {
+  it('cho đúng 8 lượt/ngày rồi 429, sang ngày mới thì reset', () => {
     let state = decodeDeviceCookie(undefined, SECRET, NOW)
     for (let i = 0; i < AI_DEVICE_DAILY_LIMIT; i++) state = consumeDeviceQuota(state, 'opening', NOW)
-    expect(state.count).toBe(5)
+    expect(state.count).toBe(8)
     expect(errStatus(() => consumeDeviceQuota(state, 'opening', NOW))).toBe(429)
 
     const tomorrow = NOW + 24 * 3600_000
@@ -182,7 +183,7 @@ describe('HMAC Signed Cookie (5 lượt/ngày, cooldown 60s hot_card)', () => {
   })
 })
 
-describe('Firestore Daily IP-Hash Quota (15 lượt/IP/ngày)', () => {
+describe('Firestore Daily IP-Hash Quota (20 lượt/IP/ngày)', () => {
   function mockDb() {
     const docs = new Map<string, Record<string, unknown>>()
     const db = {
@@ -196,22 +197,22 @@ describe('Firestore Daily IP-Hash Quota (15 lượt/IP/ngày)', () => {
     return { docs, db: db as unknown as Firestore }
   }
 
-  it('đếm đến 15 rồi 429, doc id = ngày_ipHash không chứa IP thô, TTL +48h', async () => {
+  it('đếm đến 20 rồi 429, doc id = ngày_ipHash không chứa IP thô, TTL +48h', async () => {
     const { docs, db } = mockDb()
-    const opts = { ip: '203.113.45.67', secret: SECRET, limit: 15, now: NOW, limitMessage: 'hết lượt' }
+    const opts = { ip: '203.113.45.67', secret: SECRET, limit: AI_IP_DAILY_LIMIT, now: NOW, limitMessage: 'hết lượt' }
     let left = -1
-    for (let i = 0; i < 15; i++) left = await consumeIpQuota(db, opts)
+    for (let i = 0; i < AI_IP_DAILY_LIMIT; i++) left = await consumeIpQuota(db, opts)
     expect(left).toBe(0)
     await expect(consumeIpQuota(db, opts)).rejects.toMatchObject({ statusCode: 429 })
 
     const [path, data] = [...docs.entries()][0]!
     expect(path).toBe(`ai_quotas/${quotaDay(NOW)}_${hashIp(opts.ip, SECRET)}`)
     expect(path).not.toContain('203.113')
-    expect(data.count).toBe(15)
+    expect(data.count).toBe(20)
     expect((data.expiresAt as Date).getTime()).toBe(NOW + 48 * 3600_000)
 
     // Another IP / another namespace (Task 10 share codes) has its own counter
-    expect(await consumeIpQuota(db, { ...opts, ip: '1.2.3.4' })).toBe(14)
+    expect(await consumeIpQuota(db, { ...opts, ip: '1.2.3.4' })).toBe(19)
     expect(await consumeIpQuota(db, { ...opts, prefix: 'share', limit: 5 })).toBe(4)
   })
 

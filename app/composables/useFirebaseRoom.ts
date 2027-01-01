@@ -29,6 +29,7 @@ import {
   normalizeRoom,
   planJoin,
   planLobbyQuit,
+  planStartGame,
   roomToGameState,
   skipAfkTurnState,
 } from '~/utils/roomSync'
@@ -310,24 +311,8 @@ export function useFirebaseRoom() {
     return transact((current) => buildRoomPatch(current, mutate(roomToGameState(current)), Date.now()))
   }
 
-  /** Host only, lobby only: deals the seeded deck and hands the first turn to the first active player. */
   function startGame(): Promise<boolean> {
-    return transact((current) => {
-      if (current.hostId !== uid.value || current.status !== 'lobby') return {}
-      const prev = roomToGameState(current)
-      const firstUid = current.playerOrder.find((id) => current.playersMap[id]?.status === 'active') ?? ''
-      return buildRoomPatch(
-        current,
-        {
-          ...prev,
-          status: prev.deck.length > 0 && firstUid ? 'playing' : 'finished',
-          currentTurnUid: firstUid,
-          currentCardIndex: 0,
-          isCardFlipped: false,
-        },
-        Date.now(),
-      )
-    })
+    return transact((current) => planStartGame(current, uid.value, Date.now()))
   }
 
   /** Host only, lobby only (rules freeze aiCards once the game starts): AI opening cards for every device's deck. */

@@ -1,5 +1,5 @@
 import { AiGenerateInputSchema } from '#shared/schemas/gameSchemas'
-import { AI_BUDGET_MS, buildProviderSteps, runAiCascade } from '../../utils/aiFallback'
+import { AI_BUDGET_MS, AI_DIRECTOR_BUDGET_MS, buildProviderSteps, runAiCascade } from '../../utils/aiFallback'
 import {
   AI_COOKIE_NAME,
   AI_DEVICE_DAILY_LIMIT,
@@ -14,7 +14,7 @@ import {
 import { verifyTurnstile } from '../../utils/turnstile'
 
 /**
- * Order: zod → Turnstile → signed device cookie (5/day, 60s hot_card cooldown) → Firestore IP quota (15/day) → 7-step AI.
+ * Order: zod → Turnstile → signed device cookie (8/day, 60s hot_card cooldown) → Firestore IP quota (20/day) → 7-step AI.
  * Quota exhausted = 429, never a silent static deck: the client keeps playing its own offline static deck anyway.
  */
 export default defineEventHandler(async (event) => {
@@ -59,12 +59,29 @@ export default defineEventHandler(async (event) => {
     maxAge: 2 * 24 * 3600,
   })
 
-  const count = input.purpose === 'hot_card' ? 1 : input.purpose === 'opening' ? Math.min(12, Math.max(10, input.count)) : input.count
+  const count =
+    input.purpose === 'hot_card'
+      ? 1
+      : input.purpose === 'director'
+        ? Math.min(24, Math.max(12, input.count))
+        : input.purpose === 'opening'
+          ? Math.min(12, Math.max(10, input.count))
+          : input.count
+  const isDirector = input.purpose === 'director'
+  const maxBudget = isDirector ? AI_DIRECTOR_BUDGET_MS : AI_BUDGET_MS
+  const serverCeiling = isDirector ? 15_500 : 7500
   const { cards, source } = await runAiCascade(
-    { purpose: input.purpose, vibe: input.vibe, prompt: input.prompt, playerNames: input.playerNames, count },
-    buildProviderSteps(config),
-    // Budget counts from request start so Turnstile + Firestore + AI stay under Vercel's 8s target
-    { budgetMs: Math.min(AI_BUDGET_MS, 7500 - (Date.now() - now)), log: (msg) => console.warn(msg) },
+    {
+      purpose: input.purpose,
+      vibe: input.vibe,
+      prompt: input.prompt,
+      playerNames: input.playerNames,
+      players: input.players,
+      tableMode: input.tableMode,
+      count,
+    },
+    buildProviderSteps(config, input.purpose),
+    { budgetMs: Math.min(maxBudget, serverCeiling - (Date.now() - now)), log: (msg) => console.warn(msg) },
   )
 
   return { cards, source, remainingQuota: Math.min(AI_DEVICE_DAILY_LIMIT - device.count, ipLeft) }

@@ -51,7 +51,10 @@ export const ROOM_ERROR_VIEW: Record<RoomErrorCode, { icon: string; title: strin
   network: { icon: '📶', title: 'Mạng chập chờn' },
 }
 
-export type JoinProfile = Pick<Player, 'name' | 'avatar' | 'gender' | 'isNonAlcohol' | 'customPenaltyText'>
+export type JoinProfile = Pick<
+  Player,
+  'name' | 'avatar' | 'gender' | 'isNonAlcohol' | 'customPenaltyText' | 'personaTags' | 'secretNote'
+>
 
 export type JoinPlan =
   | { ok: false; error: RoomErrorCode }
@@ -116,13 +119,15 @@ export function roomToGameState(room: GameRoom): GameState {
     excludedCardIds: room.excludedCardIds,
     customCards: room.customCards,
     aiCards: room.aiCards,
+    playerCount: room.playerOrder.length,
+    isRemote: Boolean(room.config.enableVideoCall),
   })
   return {
     ...base,
     status: room.status,
     playersMap: room.playersMap,
     playerOrder: room.playerOrder,
-    // Quit players keep their slot in playerOrder, so its length is the table's peak size
+    // Players quitting mid-game keep their slot in playerOrder, so its length is the table's size at the start
     initialPlayerCount: room.playerOrder.length,
     turnDirection: room.turnDirection,
     hotCardsQueue: room.hotCardsQueue,
@@ -193,6 +198,28 @@ export function buildRoomPatch(room: GameRoom, next: GameState, now: number): Re
   if (TURN_PROGRESS_KEYS.some((key) => key in patch)) patch.turnUpdatedAt = now
   patch.updatedAt = now
   return patch
+}
+
+/**
+ * Host only, lobby only: deals the seeded deck and hands the first turn to the first active player. Seats that quit in
+ * the lobby leave playerOrder, because its length decides which cards fit the table (2 players vs 3+).
+ */
+export function planStartGame(room: GameRoom, actorUid: string, now: number): Record<string, unknown> {
+  if (room.hostId !== actorUid || room.status !== 'lobby') return {}
+  const playerOrder = room.playerOrder.filter((id) => room.playersMap[id]?.status !== 'quit')
+  const next = roomToGameState({ ...room, playerOrder })
+  const firstUid = playerOrder.find((id) => room.playersMap[id]?.status === 'active') ?? ''
+  return buildRoomPatch(
+    room,
+    {
+      ...next,
+      status: next.deck.length > 0 && firstUid ? 'playing' : 'finished',
+      currentTurnUid: firstUid,
+      currentCardIndex: 0,
+      isCardFlipped: false,
+    },
+    now,
+  )
 }
 
 /** Host may skip a turn that has not progressed for 20s (player offline or idle); a running card timer counts as progress until it ends. */
