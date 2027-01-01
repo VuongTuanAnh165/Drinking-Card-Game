@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IceCandidateBatcher, isPolitePeer, shouldPublishInP2P } from '~/utils/call/p2pDriver'
-import { stopMediaStream } from '~/utils/call/mediaConstraints'
+import { getVideoConstraints, requestLocalMedia, stopMediaStream } from '~/utils/call/mediaConstraints'
 import { resolveSpotlightParticipant } from '~/composables/useVideoCall'
 import type { CallParticipantView } from '~/utils/call/types'
 
@@ -100,5 +100,75 @@ describe('resolveSpotlightParticipant & stopMediaStream', () => {
     stopMediaStream(fakeStream)
     expect(stopA).toHaveBeenCalledTimes(1)
     expect(stopV).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('mediaConstraints (iOS Safari OverconstrainedError & desktop partial hardware fallback)', () => {
+  const originalNavigator = globalThis.navigator
+
+  afterEach(() => {
+    vi.stubGlobal('navigator', originalNavigator)
+  })
+
+  it('getVideoConstraints chỉ dùng ideal (không đặt max cứng gây OverconstrainedError trên iOS/webcam)', () => {
+    for (const provider of ['livekit', 'p2p'] as const) {
+      const c = getVideoConstraints(provider, 'user')
+      expect(c.width).toEqual(expect.objectContaining({ ideal: expect.any(Number) }))
+      expect(c.width).not.toHaveProperty('max')
+      expect(c.height).not.toHaveProperty('max')
+      expect(c.frameRate).not.toHaveProperty('max')
+    }
+  })
+
+  it('tự hạ constraint về { audio: true, video: true } khi gặp OverconstrainedError', async () => {
+    const fakeStream = {
+      getAudioTracks: () => [{}],
+      getVideoTracks: () => [{}],
+      getTracks: () => [],
+    } as unknown as MediaStream
+    const getUserMedia = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('fps'), { name: 'OverconstrainedError' }))
+      .mockResolvedValueOnce(fakeStream)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+
+    const res = await requestLocalMedia({ wantAudio: true, wantVideo: true, facingMode: 'user' })
+    expect(res.stream).toBe(fakeStream)
+    expect(res.micGranted).toBe(true)
+    expect(res.camGranted).toBe(true)
+    expect(res.errorCode).toBeNull()
+    expect(getUserMedia).toHaveBeenNthCalledWith(2, { audio: true, video: true })
+  })
+
+  it('PC có webcam nhưng thiếu mic vẫn vào được bằng video-only', async () => {
+    const videoOnlyStream = {
+      getAudioTracks: () => [],
+      getVideoTracks: () => [{}],
+      getTracks: () => [],
+    } as unknown as MediaStream
+    const getUserMedia = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('no mic'), { name: 'NotFoundError' }))
+      .mockRejectedValueOnce(Object.assign(new Error('no mic'), { name: 'NotFoundError' }))
+      .mockRejectedValueOnce(Object.assign(new Error('no mic'), { name: 'NotFoundError' }))
+      .mockResolvedValueOnce(videoOnlyStream)
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+
+    const res = await requestLocalMedia({ wantAudio: true, wantVideo: true, facingMode: 'user' })
+    expect(res.stream).toBe(videoOnlyStream)
+    expect(res.micGranted).toBe(false)
+    expect(res.camGranted).toBe(true)
+  })
+
+  it('NotAllowedError dừng ngay lập tức không gọi getUserMedia lặp lại', async () => {
+    const getUserMedia = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('denied'), { name: 'NotAllowedError' }))
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+
+    const res = await requestLocalMedia({ wantAudio: true, wantVideo: true, facingMode: 'user' })
+    expect(res.stream).toBeNull()
+    expect(res.errorCode).toBe('permission_denied')
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
   })
 })

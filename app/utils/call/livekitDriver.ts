@@ -202,7 +202,12 @@ export function createLiveKitDriver(callbacks: CallDriverCallbacks): CallDriver 
 
   async function setCamEnabled(enabled: boolean): Promise<boolean> {
     if (!room) return false
-    await room.localParticipant.setCameraEnabled(enabled, lkVideoOpts(facingMode))
+    try {
+      await room.localParticipant.setCameraEnabled(enabled, enabled ? lkVideoOpts(facingMode) : undefined)
+    } catch {
+      if (!enabled) throw new Error('Không thể tắt Camera.')
+      await room.localParticipant.setCameraEnabled(true)
+    }
     emitSnapshot()
     return room.localParticipant.isCameraEnabled
   }

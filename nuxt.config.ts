@@ -22,16 +22,8 @@ export default defineNuxtConfig({
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
         'X-Frame-Options': 'SAMEORIGIN',
-        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
-      },
-    },
-    '/room/**': {
-      headers: {
-        'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()',
-      },
-    },
-    '/screen/**': {
-      headers: {
+        // SPA routing (/ -> /setup -> /room/[code]) keeps the initial document's Permissions-Policy header,
+        // so camera/microphone must allow (self) at the root while still blocking all third-party iframes.
         'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()',
       },
     },

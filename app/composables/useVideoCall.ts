@@ -130,10 +130,23 @@ export function useVideoCall(opts: UseVideoCallOptions) {
     lastJoinOpts = joinParams
     connectionState.value = 'connecting'
 
+    // Start getUserMedia SYNCHRONOUSLY inside the user's tap call stack BEFORE any network await,
+    // so iOS Safari preserves user-gesture activation and runs hardware prompt in parallel with /api/call/token.
+    const mediaPromise =
+      opts.role === 'player' && !joinParams.watcherOnly
+        ? requestLocalMedia({
+            wantAudio: joinParams.startWithMic,
+            wantVideo: joinParams.startWithCam,
+            provider: opts.room.value?.callProvider ?? 'livekit',
+            facingMode: facingMode.value,
+          })
+        : Promise.resolve(null)
+
     let tokenResp: CallTokenResponse
     try {
       tokenResp = await requestCallToken(currentRoom.id, preferFallback)
     } catch (err) {
+      void mediaPromise.then((m) => stopMediaStream(m?.stream))
       if (isDisposed || epoch !== sessionEpoch) return false
       connectionState.value = 'error'
       error.value =
@@ -142,7 +155,10 @@ export function useVideoCall(opts: UseVideoCallOptions) {
           : 'Không thể kết nối phòng gọi lúc này. Ván bài vẫn chơi bình thường nhé!'
       return false
     }
-    if (isDisposed || epoch !== sessionEpoch) return false
+    if (isDisposed || epoch !== sessionEpoch) {
+      void mediaPromise.then((m) => stopMediaStream(m?.stream))
+      return false
+    }
 
     provider.value = tokenResp.provider
     maxPeers.value = tokenResp.maxPeers
@@ -150,16 +166,11 @@ export function useVideoCall(opts: UseVideoCallOptions) {
       fallbackNotice.value = '⚡ Đang dùng kênh gọi P2P dự phòng (0đ · tối đa 5 người mở Cam/Mic).'
     }
 
-    // Acquire local stream for player role unless explicitly joining as Watcher
+    // Resolve local media acquired in parallel with token request
     let acquiredMic = false
     let acquiredCam = false
-    if (opts.role === 'player' && !joinParams.watcherOnly) {
-      const media = await requestLocalMedia({
-        wantAudio: joinParams.startWithMic,
-        wantVideo: joinParams.startWithCam,
-        provider: tokenResp.provider,
-        facingMode: facingMode.value,
-      })
+    const media = await mediaPromise
+    if (media) {
       localStream = media.stream
       acquiredMic = media.micGranted
       acquiredCam = media.camGranted
@@ -174,10 +185,14 @@ export function useVideoCall(opts: UseVideoCallOptions) {
           media.errorCode === 'unsupported'
             ? 'Trình duyệt này chưa hỗ trợ bật Camera/Mic — đã chuyển sang chế độ Chỉ Xem & Nghe.'
             : media.errorCode === 'permission_denied'
-              ? 'Bạn chưa cấp quyền Camera/Mic — đã chuyển sang chế độ Chỉ Xem & Nghe.'
-              : 'Không tìm thấy Camera/Mic — đã chuyển sang chế độ Chỉ Xem & Nghe.'
+              ? 'Bạn chưa cấp quyền Camera/Mic (hoặc hãy tải lại trang để cấp quyền) — đã chuyển sang chế độ Chỉ Xem & Nghe.'
+              : media.errorCode === 'device_busy'
+                ? 'Camera/Mic đang bị ứng dụng khác sử dụng — đã chuyển sang chế độ Chỉ Xem & Nghe.'
+                : 'Không tìm thấy thiết bị Camera/Mic trên máy này — đã chuyển sang chế độ Chỉ Xem & Nghe.'
       } else if (joinParams.startWithCam && !media.camGranted && media.micGranted) {
         error.value = 'Không mở được Camera — đã vào cuộc gọi bằng Mic.'
+      } else if (joinParams.startWithMic && !media.micGranted && media.camGranted) {
+        error.value = 'Không tìm thấy Mic — đã vào cuộc gọi bằng Camera.'
       }
     }
 
@@ -297,7 +312,10 @@ export function useVideoCall(opts: UseVideoCallOptions) {
     if (isBusy.value) return false
     isBusy.value = true
     try {
-      await tearDownDriver()
+      // Avoid yielding a microtask before getUserMedia on iOS Safari when there is nothing active to tear down
+      if (driver || localStream) {
+        await tearDownDriver()
+      }
       return await connectInternal({
         startWithMic: params.startWithMic ?? true,
         startWithCam: params.startWithCam ?? true,
