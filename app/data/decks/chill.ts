@@ -28,9 +28,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'truth',
     vibe: 'chill',
     intensity: 1,
-    title: 'Món Khoái Khẩu Nửa Đêm',
+    title: 'Hai Mặt Mạng Xã Hội',
     content:
-      'Món ăn đêm mà {player} sẵn sàng đặt ship dù trời mưa gió hay ví đã cạn sạch tiền là món gì?',
+      '{player} tự thú nhận đi: hình ảnh bạn thể hiện trên mạng xã hội khác xa đời thực nhất ở điểm nào? Khai thật hoặc nhấp phạt khai màn!',
     penaltyWeight: 1,
   },
   {
@@ -38,19 +38,20 @@ export const CHILL_CARDS: Card[] = [
     type: 'truth',
     vibe: 'chill',
     intensity: 1,
-    title: 'Trà Sữa Chân Ái',
+    title: 'Kẻ Ngầm Nguy Hiểm Nhất Bàn',
     content:
-      'Công thức trà sữa hoặc đồ uống ruột của {player}: nêu rõ size, mức đường, mức đá và topping không thể thiếu.',
+      'Quan sát cả bàn, {player} thấy ai có vẻ ngoài hiền lành tử tế nhưng bên trong lại "cao tay" khó đoán nhất? Chỉ tên và nêu lý do!',
     penaltyWeight: 1,
+    minPlayers: 3,
   },
   {
     id: 'chill-005',
     type: 'truth',
     vibe: 'chill',
     intensity: 1,
-    title: 'Biệt Danh Tuổi Thơ',
+    title: 'Quyết Định Bốc Đồng Nhất',
     content:
-      'Hồi nhỏ ở nhà mọi người thường gọi {player} bằng biệt danh ngộ nghĩnh hoặc khó đỡ nào?',
+      'Pha chốt hạ bốc đồng nhất trong nửa năm qua của {player} (nghỉ việc, chặn tin nhắn ai đó, vung tiền quá tay...) là gì?',
     penaltyWeight: 1,
   },
   {
@@ -68,9 +69,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'truth',
     vibe: 'chill',
     intensity: 1,
-    title: 'Giấc Ngủ Nướng Kỷ Lục',
+    title: 'Câu Xã Giao Thảo Mai Nhất',
     content:
-      'Kỷ lục ngủ nướng liên tục của {player} là bao nhiêu tiếng, và hôm đó có lỡ hẹn hay trễ làm không?',
+      'Câu cửa miệng "thảo mai" nào {player} hay dùng nhất để từ chối khéo mà không làm mất lòng (VD: "Để hôm nào rảnh mình hẹn nhé")?',
     penaltyWeight: 1,
   },
   {
@@ -78,9 +79,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'truth',
     vibe: 'chill',
     intensity: 1,
-    title: 'Sống Ảo Có Tâm',
+    title: 'Nhóm Chat Tắt Thông Báo',
     content:
-      'Trung bình {player} chụp bao nhiêu tấm ảnh mới chọn được một tấm đăng mạng xã hội, và ai là phó nháy bất đắc dĩ?',
+      'Nhóm chat nào trong máy mà {player} đã tắt thông báo từ lâu, chẳng buồn đọc nhưng lại không dám bấm rời nhóm?',
     penaltyWeight: 1,
   },
   {
@@ -162,9 +163,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'truth',
     vibe: 'chill',
     intensity: 2,
-    title: 'Khoảnh Khắc Quê Độ',
+    title: 'Gật Đầu Cho Qua Chuyện',
     content:
-      'Kể lần {player} nhận nhầm người quen ngoài đường hoặc chào nhầm người lạ khiến bạn chỉ muốn độn thổ tại chỗ.',
+      'Lần gần nhất {player} gật đầu lia lịa dù chẳng hiểu gì là lúc nói chuyện với ai? Trong bàn này có ai từng bị {player} gật cho qua chưa?',
     penaltyWeight: 2,
     requiresVote: true,
   },
@@ -183,9 +184,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'truth',
     vibe: 'chill',
     intensity: 2,
-    title: 'Gu Thẩm Mỹ Ngày Xưa',
+    title: 'Bài Đăng Muốn Xóa Nhất',
     content:
-      'Kiểu tóc, gu ăn mặc hoặc avatar mạng xã hội ngày xưa nào của {player} khiến bạn nhìn lại chỉ muốn xóa ký ức?',
+      '{player} kéo về bài đăng cũ nhất còn hiện trên trang cá nhân và đọc to dòng trạng thái đó bằng giọng thật nghiêm túc. Ngại quá thì chịu phạt!',
     penaltyWeight: 2,
   },
   {
@@ -230,6 +231,7 @@ export const CHILL_CARDS: Card[] = [
       'Nếu phải chọn một người trên bàn làm bạn cùng phòng 1 tháng, {player} chọn ai và ngại ở chung với ai nhất?',
     penaltyWeight: 3,
     requiresVote: true,
+    minPlayers: 3,
   },
   {
     id: 'chill-023',
@@ -273,6 +275,7 @@ export const CHILL_CARDS: Card[] = [
     penaltyWeight: 3,
     timerSeconds: 15,
     requiresVote: true,
+    minPlayers: 3,
   },
 
   // ==================== DARE (25 lá) ====================
@@ -281,9 +284,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'dare',
     vibe: 'chill',
     intensity: 1,
-    title: 'Nụ Cười Quảng Cáo',
+    title: 'Ba Câu Không Kịp Nghĩ',
     content:
-      '{player} nhìn thẳng vào mắt {nextPlayer} và giữ nụ cười tươi như quảng cáo kem đánh răng trong suốt 15 giây.',
+      '{nextPlayer} hỏi liền 3 câu có/không trong 15 giây, {player} phải đáp ngay lập tức. Khựng lại quá 2 giây ở câu nào là lộ tẩy câu đó và chịu phạt!',
     penaltyWeight: 1,
     timerSeconds: 15,
   },
@@ -292,9 +295,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'dare',
     vibe: 'chill',
     intensity: 1,
-    title: 'Tạo Dáng Cực Gắt',
+    title: 'Đọc Vị Thói Quen Ngầm',
     content:
-      '{player} đứng dậy tạo 3 dáng chụp ảnh sống ảo đỉnh cao nhất để {randomPlayer} chụp lại một tấm làm kỷ niệm.',
+      '{player} đoán 2 tính cách ngầm của {randomPlayer} khi yêu hoặc khi tiêu tiền. Trúng từ 1 ý thì {randomPlayer} chịu phạt, trật hết thì {player} uống!',
     penaltyWeight: 1,
     timerSeconds: 20,
   },
@@ -319,15 +322,17 @@ export const CHILL_CARDS: Card[] = [
       '{player} chụp một tấm ảnh selfie cùng ít nhất 3 người trên bàn bằng cam thường, không dùng app chỉnh sửa!',
     penaltyWeight: 1,
     timerSeconds: 20,
+    inPersonOnly: true,
+    minPlayers: 3,
   },
   {
     id: 'chill-031',
     type: 'dare',
     vibe: 'chill',
     intensity: 1,
-    title: 'Giọng Đọc Chị Google',
+    title: 'Review Bạn Như Review Quán',
     content:
-      '{player} đọc to câu "Hôm nay tui bao cả bàn uống trà sữa" bằng giọng đều đều của chị Google dẫn đường.',
+      '{player} đánh giá {nextPlayer} như đang review quán: chấm mấy sao, 1 điểm cộng, 1 điểm trừ và có định quay lại không. Cả bàn thấy nhận xét xã giao thì chịu phạt!',
     penaltyWeight: 1,
     requiresVote: true,
   },
@@ -356,9 +361,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'dare',
     vibe: 'chill',
     intensity: 2,
-    title: 'Diễn Lại Meme Kinh Điển',
+    title: 'Kịch Câm Một Lần Toang',
     content:
-      '{player} chọn một biểu cảm meme nổi tiếng trên mạng và diễn lại thật nhập tâm để cả bàn đoán trúng trong 20 giây.',
+      '{player} diễn không lời một lần "toang" có thật của mình trong 20 giây. Có người đoán trúng chuyện gì thì thoát, không ai đoán ra thì chịu phạt!',
     penaltyWeight: 2,
     timerSeconds: 20,
     requiresVote: true,
@@ -374,15 +379,16 @@ export const CHILL_CARDS: Card[] = [
     penaltyWeight: 2,
     timerSeconds: 15,
     requiresVote: true,
+    inPersonOnly: true,
   },
   {
     id: 'chill-036',
     type: 'dare',
     vibe: 'chill',
     intensity: 2,
-    title: 'Nhắn Tin Chúc Ngủ Ngon',
+    title: 'Phá Băng Tin Nhắn Cũ',
     content:
-      '{player} gửi tin nhắn "Chúc ngủ ngon, mai nhớ uống nhiều nước nha" cho người thứ 3 trong danh sách chat gần nhất.',
+      '{player} nhắn "Dạo này ổn không?" cho một người quen đã lâu không nói chuyện, rồi kể thật vì sao hai người im lặng. Không dám nhắn thì chịu phạt!',
     penaltyWeight: 2,
   },
   {
@@ -390,9 +396,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'dare',
     vibe: 'chill',
     intensity: 2,
-    title: 'Nhảy Theo Nhạc Bất Kỳ',
+    title: 'Nhập Vai Sếp Vẽ Bánh',
     content:
-      'Cả bàn bật một đoạn nhạc ngẫu nhiên trong 15 giây và {player} phải nhảy tự do cực sung theo điệu nhạc đó.',
+      '{player} giữ mặt cực kỳ tâm huyết, nói 3 câu "vẽ bánh truyền lửa" đúng chất sếp tổng trong 15 giây mà không được phì cười!',
     penaltyWeight: 2,
     timerSeconds: 15,
     requiresVote: true,
@@ -414,9 +420,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'dare',
     vibe: 'chill',
     intensity: 2,
-    title: 'Ngoại Ngữ Bồi Siêu Đỉnh',
+    title: 'Lời Xin Lỗi Muộn',
     content:
-      '{player} giới thiệu bản thân bằng ngoại ngữ bất kỳ theo phong cách sang chảnh nhưng phải chèn tên 2 món ăn Việt.',
+      '{player} nói lời xin lỗi muộn với {randomPlayer} vì một chuyện nhỏ có thật mà trước giờ chưa nhắc. Cả bàn thấy chưa thành tâm thì {player} chịu phạt!',
     penaltyWeight: 2,
     requiresVote: true,
   },
@@ -435,9 +441,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'dare',
     vibe: 'chill',
     intensity: 2,
-    title: 'Thử Thách Giữ Thăng Bằng',
+    title: 'Ghi Chú Bí Ẩn',
     content:
-      '{player} đứng co một chân, hai tay dang ngang và giữ thăng bằng trọn vẹn 20 giây trong khi cả bàn đếm to.',
+      '{player} mở app Ghi chú, đọc to dòng đầu của ghi chú gần thứ 2 rồi giải thích trong 20 giây vì sao phải lưu lại. Từ chối thì chịu phạt!',
     penaltyWeight: 2,
     timerSeconds: 20,
   },
@@ -451,15 +457,16 @@ export const CHILL_CARDS: Card[] = [
       '{player} mở khóa màn hình chính và đưa điện thoại cho {nextPlayer} xem hình nền cùng các ứng dụng ngoài màn hình 15 giây.',
     penaltyWeight: 2,
     timerSeconds: 15,
+    inPersonOnly: true,
   },
   {
     id: 'chill-043',
     type: 'dare',
     vibe: 'chill',
     intensity: 2,
-    title: 'Hát Một Câu Cải Lương',
+    title: 'Ngâm Thơ Bình Luận Dạo',
     content:
-      '{player} ngân nga một câu hát theo làn điệu cải lương hoặc bolero về chủ đề "chạy deadline cuối tháng".',
+      '{player} đọc bình luận gần nhất mình viết trên mạng bằng giọng ngâm thơ thật sâu lắng. Bật cười giữa chừng hoặc giấu bình luận thì chịu phạt!',
     penaltyWeight: 2,
     requiresVote: true,
   },
@@ -490,9 +497,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'dare',
     vibe: 'chill',
     intensity: 3,
-    title: 'Đặt Trà Sữa Giọng Nũng Nịu',
+    title: 'Phỏng Vấn Làm Bạn Thân',
     content:
-      '{player} giả vờ gọi điện cho {randomPlayer} để đặt một ly trà sữa siêu phức tạp bằng giọng nũng nịu hết cỡ.',
+      '{player} có 25 giây ứng tuyển vị trí "bạn thân" của {randomPlayer}: nêu 2 bằng chứng mình từng có mặt đúng lúc bạn ấy cần. Cả bàn thấy chưa đủ thì chịu phạt!',
     penaltyWeight: 3,
     timerSeconds: 25,
     requiresVote: true,
@@ -549,11 +556,12 @@ export const CHILL_CARDS: Card[] = [
     type: 'dare',
     vibe: 'chill',
     intensity: 3,
-    title: 'Chống Đẩy Báo Hiếu',
+    title: 'Hùng Biện Ngược Đời',
     content:
-      '{player} thực hiện 10 cái chống đẩy hoặc 15 cái squat ngay tại chỗ để đốt bớt năng lượng sau chầu ăn uống.',
+      'Trong 20 giây, {player} phải biện hộ cực kỳ nghiêm túc cho luận điểm: "Đi làm trễ 15 phút là biểu hiện của người làm việc thông minh"!',
     penaltyWeight: 3,
-    timerSeconds: 30,
+    timerSeconds: 20,
+    requiresVote: true,
   },
 
   // ==================== FUNCTION (9 lá: 3 shield, 3 reverse, 3 soulmate) ====================
@@ -562,9 +570,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'function',
     vibe: 'chill',
     intensity: 1,
-    title: 'Kim Bài Trà Sữa',
+    title: 'Kim Bài Miễn Phạt',
     content:
-      'Chúc mừng {player} nhận được +1 Khiên Miễn Phạt! Giữ lá này để tự động né một lần chịu phạt cực mượt ở lượt sau.',
+      'Chúc mừng {player} nhận được +1 Khiên Miễn Phạt! Giữ kỹ lá này để né trọn một lần chịu phạt ở những lượt sau.',
     functionEffect: 'shield',
     penaltyWeight: 1,
   },
@@ -745,9 +753,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'group',
     vibe: 'chill',
     intensity: 1,
-    title: 'Hội Áo Quần Tông Đen',
+    title: 'Cược 1-2-3: Gọi Luôn Hay Nhắn Trước',
     content:
-      'Tất cả những ai đang mặc áo hoặc quần màu đen trên người cùng nâng ly chạm nhẹ một cái cho đồng bộ nào!',
+      'Đếm 1-2-3 cùng giơ 1 ngón nếu cực ghét bị gọi điện đột ngột không nhắn trước, giơ 2 ngón nếu thích gọi thẳng cho lẹ. Phe ít hơn chịu phạt!',
     penaltyWeight: 1,
   },
   {
@@ -755,19 +763,20 @@ export const CHILL_CARDS: Card[] = [
     type: 'group',
     vibe: 'chill',
     intensity: 1,
-    title: 'Đếm Pin Điện Thoại',
+    title: 'Ai Đang Giấu Nhiều Tâm Sự',
     content:
-      'Cả bàn cùng kiểm tra phần trăm pin điện thoại ngay lúc này: người có mức pin thấp nhất phải nhận phạt nạp năng lượng!',
+      'Đếm 1-2-3 cả bàn gọi tên người mà bạn cảm nhận dạo này đang giấu nhiều nỗi niềm nhất. Người đó chọn: mở lòng 1 câu thật hoặc nhận phạt nhẹ!',
     penaltyWeight: 1,
+    minPlayers: 3,
   },
   {
     id: 'chill-070',
     type: 'group',
     vibe: 'chill',
     intensity: 2,
-    title: 'Hội Cú Đêm Chính Hiệu',
+    title: 'Khách Ghé Thầm Trang Cá Nhân',
     content:
-      'Tất cả giơ tay nếu hôm qua thức khuya sau 1 giờ sáng! Những "cú đêm" đồng loạt chịu phạt để tỉnh táo lại nào.',
+      'Ai từng vào xem trang cá nhân của một người trong bàn mà không dám thả tim thì giơ tay, khai tên và chịu phạt. Không ai nhận thì cả bàn cùng uống!',
     penaltyWeight: 2,
   },
   {
@@ -775,9 +784,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'group',
     vibe: 'chill',
     intensity: 2,
-    title: 'Chưa Từng Bao Giờ: Trà Sữa',
+    title: 'Chưa Từng Bao Giờ: Phiên Bản Lươn',
     content:
-      'Cả bàn giơ 3 ngón tay: {player} kể một việc từng làm khi đi học hoặc đi làm, ai cũng từng làm thì cụp 1 ngón và chịu phạt.',
+      '{player} đọc 1 pha "lươn nhẹ" mình chưa từng làm (VD: "Chưa từng giả vờ bận họp để né tin nhắn"). Ai trên bàn từng làm thì tự giác nhận phạt!',
     penaltyWeight: 2,
   },
   {
@@ -787,9 +796,10 @@ export const CHILL_CARDS: Card[] = [
     intensity: 2,
     title: 'Bầu Chọn Thanh Niên Nghiêm Túc',
     content:
-      'Đếm 1-2-3 cả bàn cùng chỉ tay vào người ít nói hoặc giữ kẽ nhất từ đầu buổi tới giờ. Người nhiều phiếu nhất chịu phạt!',
+      'Đếm 1-2-3 cả bàn cùng gọi tên người ít nói hoặc giữ kẽ nhất từ đầu buổi tới giờ. Người nhiều phiếu nhất chịu phạt!',
     penaltyWeight: 2,
     requiresVote: true,
+    minPlayers: 3,
   },
   {
     id: 'chill-073',
@@ -798,9 +808,10 @@ export const CHILL_CARDS: Card[] = [
     intensity: 2,
     title: 'Ai Hay Đi Muộn Nhất?',
     content:
-      'Trong 5 giây, cả bàn đồng loạt chỉ tay vào người hay cho đồng đội leo cây vì đi trễ nhất. Người được gọi tên nhận phạt!',
+      'Trong 5 giây, cả bàn đồng loạt gọi tên người hay cho đồng đội leo cây vì đi trễ nhất. Người được gọi nhiều nhất nhận phạt!',
     penaltyWeight: 2,
     requiresVote: true,
+    minPlayers: 3,
   },
   {
     id: 'chill-074',
@@ -812,15 +823,16 @@ export const CHILL_CARDS: Card[] = [
       '{player} hô to "LẬT KÈO!", tất cả nhanh tay đặt một bàn tay lên mặt bàn. Người đặt tay chậm nhất chốt đơn chịu phạt!',
     timerSeconds: 10,
     penaltyWeight: 3,
+    inPersonOnly: true,
   },
   {
     id: 'chill-075',
     type: 'group',
     vibe: 'chill',
     intensity: 3,
-    title: 'Sàng Lọc Hội Độc Thân',
+    title: 'Cược 1-2-3: Muốn Biết Hay Thôi',
     content:
-      'Ai đang độc thân vui tính cùng nâng ly chúc mừng tự do; ai đang có người yêu cũng nâng ly chúc mừng hạnh phúc... cả bàn cùng cạn!',
+      'Đếm 1-2-3, giơ 1 ngón nếu muốn biết hết những gì bạn bè nói sau lưng mình, 2 ngón nếu thà không biết cho nhẹ đầu. Phe ít hơn chịu phạt, hòa thì cùng uống!',
     penaltyWeight: 2,
   },
 
@@ -868,6 +880,7 @@ export const CHILL_CARDS: Card[] = [
       '{player} và {randomPlayer} thi đấu: {nextPlayer} ngân nga giai điệu 1 bài hit nhạc Việt, ai đoán đúng tên bài trước sẽ thắng kèo!',
     timerSeconds: 25,
     penaltyWeight: 2,
+    minPlayers: 3,
   },
   {
     id: 'chill-080',
@@ -890,6 +903,7 @@ export const CHILL_CARDS: Card[] = [
       '{player} và {randomPlayer} thi nắm tay vật ngón cái trong 20 giây. Ai bị đối thủ đè gục ngón cái trước sẽ nhận phạt!',
     timerSeconds: 20,
     penaltyWeight: 3,
+    inPersonOnly: true,
   },
 
   // ==================== TIME_BOMB (5 lá) ====================
@@ -898,9 +912,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'chill',
     intensity: 2,
-    title: 'Bom Trà Sữa Topping',
+    title: 'Bom Văn Mẫu Phòng Họp',
     content:
-      'Chuyền điện thoại quanh bàn! Mỗi người kể tên 1 loại topping trà sữa không trùng lặp trước khi bom nổ sau 18 giây.',
+      'Xoay vòng đọc nhanh 1 câu cửa miệng hay nghe nhất nơi công sở hoặc nhóm làm bài! Bí ý khi đồng hồ nổ sau 18 giây là chịu phạt.',
     timerSeconds: 18,
     penaltyWeight: 2,
   },
@@ -909,9 +923,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'chill',
     intensity: 2,
-    title: 'Bom Món Ăn Đường Phố',
+    title: 'Bom Văn Vở Hủy Hẹn Phút 89',
     content:
-      'Chuyền nhanh! Mỗi người đọc tên 1 món ăn vặt đường phố Việt Nam. Ai cầm máy lúc bom nổ sau 20 giây sẽ chịu phạt!',
+      'Lần lượt tung ra 1 lý do kinh điển dùng để hủy kèo phút chót mà không trùng ý! Bom nổ ở lượt ai sau 20 giây người đó nhận phạt!',
     timerSeconds: 20,
     penaltyWeight: 2,
   },
@@ -922,7 +936,7 @@ export const CHILL_CARDS: Card[] = [
     intensity: 3,
     title: 'Bom Lý Do Trễ Deadline',
     content:
-      'Kể nhanh một lý do xin gia hạn deadline rồi chuyền máy liền tay! Bom nổ ở tay ai sau 22 giây người đó chịu phạt.',
+      'Kể nhanh một lý do xin gia hạn deadline rồi đẩy lượt liền tay! Bom nổ ở lượt ai sau 22 giây người đó chịu phạt.',
     timerSeconds: 22,
     penaltyWeight: 3,
   },
@@ -931,9 +945,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'chill',
     intensity: 3,
-    title: 'Bom Tên Ca Sĩ Nhạc Việt',
+    title: 'Bom Tật Xấu Lúc Nửa Đêm',
     content:
-      'Kể tên một ca sĩ hoặc ban nhạc Việt Nam đang nổi rồi chuyền điện thoại sang người kế bên. Dính bom hết 16 giây là chịu phạt!',
+      'Mỗi người khai nhanh 1 thói quen khó bỏ sau 12 giờ đêm (lướt TikTok, soi story cũ, đặt hàng...) rồi đẩy bom! Dính nổ sau 16 giây là uống!',
     timerSeconds: 16,
     penaltyWeight: 3,
   },
@@ -942,9 +956,9 @@ export const CHILL_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'chill',
     intensity: 3,
-    title: 'Bom Đồ Mang Đi Du Lịch',
+    title: 'Bom Tín Hiệu Người Thích Mình',
     content:
-      'Kể tên một món đồ nhất định phải nhét vào vali khi đi chơi cùng hội bạn rồi chuyền máy ngay! Bom đếm ngược 24 giây.',
+      'Xoay vòng kể 1 dấu hiệu chứng tỏ ai đó đang ngầm thích bạn! Ngập ngừng để bom nổ sau 24 giây là tự giác nhận phạt!',
     timerSeconds: 24,
     penaltyWeight: 3,
   },

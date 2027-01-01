@@ -187,7 +187,9 @@ export function resolveCardVariables(
 ): string {
   const rand = mulberry32(seed + cardIndex * 997)
   const others = activePlayers.filter((player) => player.id !== currentPlayer.id)
-  const randomPool = others.length > 0 ? others : [currentPlayer]
+  // A card naming both {nextPlayer} and {randomPlayer} needs two different people whenever the table has them
+  const distinct = template.includes('{nextPlayer}') ? others.filter((player) => player.id !== nextPlayer.id) : others
+  const randomPool = distinct.length > 0 ? distinct : others.length > 0 ? others : [currentPlayer]
   const randomPlayer = randomPool[Math.floor(rand() * randomPool.length)] ?? currentPlayer
 
   const targetOppositeGender =

@@ -273,24 +273,20 @@ export function resolveCurrentCard(state: GameState): ResolvedCardView | null {
 
   const varIndex = isHotCard ? state.currentCardIndex + 10000 : state.currentCardIndex
 
+  // Resolved together so {randomPlayer} is the same person in the title and the content
+  const [resolvedTitle = '', ...content] = resolveCardVariables(
+    `${card.title}\n${card.content}`,
+    currentPlayer,
+    activePlayers,
+    nextPlayer,
+    state.deckSeed,
+    varIndex,
+  ).split('\n')
+
   return {
     card,
-    resolvedTitle: resolveCardVariables(
-      card.title,
-      currentPlayer,
-      activePlayers,
-      nextPlayer,
-      state.deckSeed,
-      varIndex,
-    ),
-    resolvedContent: resolveCardVariables(
-      card.content,
-      currentPlayer,
-      activePlayers,
-      nextPlayer,
-      state.deckSeed,
-      varIndex,
-    ),
+    resolvedTitle,
+    resolvedContent: content.join('\n'),
     isHotCard,
   }
 }

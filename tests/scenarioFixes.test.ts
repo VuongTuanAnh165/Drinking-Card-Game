@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialGameState, createPlayerEntity } from '~/composables/useGameEngine'
+import { resolveCardVariables } from '~/composables/useSeededShuffle'
 import { getDeckForConfig } from '~/data/decks'
 import { planStartGame, roomToGameState } from '~/utils/roomSync'
 import { buildUserPrompt, staticSmartMatch } from '~~/server/utils/aiFallback'
@@ -83,5 +84,16 @@ describe('staticSmartMatch', () => {
       staticSmartMatch('party', prompt, 7, () => 0.5).filter((c) => topical.test(`${c.title} ${c.content}`)).length
     expect(hits('thất tình')).toBeGreaterThan(hits('xyz'))
     expect(hits('cả nhóm quay lại làm việc')).toBeLessThan(hits('thất tình'))
+  })
+})
+
+describe('resolveCardVariables', () => {
+  it('lá nhắc cả {nextPlayer} lẫn {randomPlayer} không bao giờ gọi trùng một người ở bàn 3+', () => {
+    const [a, b] = players
+    for (let i = 0; i < 40; i++) {
+      const [next, random] = resolveCardVariables('{nextPlayer}|{randomPlayer}', a!, players, b!, 11, i).split('|')
+      expect(random).not.toBe(next)
+    }
+    expect(resolveCardVariables('{nextPlayer}|{randomPlayer}', a!, [a!, b!], b!, 11, 0)).toBe('b|b')
   })
 })
