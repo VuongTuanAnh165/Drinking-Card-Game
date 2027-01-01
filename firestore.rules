@@ -35,11 +35,11 @@ service cloud.firestore {
         return request.auth.uid in resource.data.playersMap;
       }
 
-      // Stricter than spec 5.3: identity/TTL never change; only the host may touch deck setup.
+      // Stricter than spec 5.3: identity/TTL/callProvider never change from client; only Admin SDK flips callProvider.
       // Deck inputs are frozen once the game starts (mid-game cards go through hotCardsQueue), otherwise
       // devices would re-derive different decks and currentCardIndex would point at different cards.
       function lockedFieldsUnchanged() {
-        return !changedKeys().hasAny(['id', 'expiresAt'])
+        return !changedKeys().hasAny(['id', 'expiresAt', 'callProvider', 'callFallbackReason'])
           && ((isHost() && resource.data.status == 'lobby')
               || !changedKeys().hasAny(['config', 'deckSeed', 'excludedCardIds', 'customCards', 'aiCards']));
       }
@@ -74,6 +74,46 @@ service cloud.firestore {
               && (resource.data.playersMap[resource.data.hostId].isOnline == false
                   || (resource.data.status == 'playing'
                       && request.time.toMillis() - resource.data.turnUpdatedAt >= 150000)));
+      }
+
+      // Single parent get() per subcollection rule check to minimize billable Firestore reads.
+      function parentRoomData() {
+        return get(/databases/$(database)/documents/rooms/$(roomCode)).data;
+      }
+
+      function validActiveCallRoom(roomData, actorUid, role) {
+        return roomData.expiresAt > request.time
+          && roomData.config.enableVideoCall == true
+          && (role == 'screen' || actorUid in roomData.playersMap);
+      }
+
+      // Tier 2 P2P Signaling: presence doc per active peer (TTL expiresAt = +2h).
+      match /rtc_peers/{peerUid} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null
+          && request.auth.uid == peerUid
+          && request.resource.data.uid == peerUid
+          && request.resource.data.role in ['player', 'screen']
+          && request.resource.data.expiresAt is timestamp
+          && validActiveCallRoom(parentRoomData(), peerUid, request.resource.data.role);
+        allow delete: if request.auth != null && request.auth.uid == peerUid;
+      }
+
+      // Tier 2 P2P Signaling: batched SDP/ICE messages (deleted immediately once consumed; TTL expiresAt = +2h).
+      match /rtc_signals/{signalId} {
+        allow read, delete: if request.auth != null
+          && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
+        allow create: if request.auth != null
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.toUid is string
+          && request.resource.data.toUid != request.auth.uid
+          && request.resource.data.kind in ['offer', 'answer', 'ice_batch']
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() <= 16384
+          && request.resource.data.expiresAt is timestamp
+          && parentRoomData().expiresAt > request.time
+          && parentRoomData().config.enableVideoCall == true;
+        allow update: if false;
       }
     }
 

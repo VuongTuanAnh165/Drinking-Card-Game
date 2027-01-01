@@ -71,7 +71,16 @@ export function normalizeRoom(id: string, data: Record<string, unknown>): GameRo
         : new Date(0) // missing TTL field: treat as expired rather than immortal
   // A ballot landing after the vote closed would leave a vote without voteId: treat it as no vote
   const activeVote = raw.activeVote && typeof raw.activeVote.voteId === 'string' ? raw.activeVote : null
-  return { ...raw, id, expiresAt, activeVote }
+  const { callProvider: rawCallProvider, callFallbackReason: rawCallReason, ...rest } = raw
+  const callProvider = rawCallProvider === 'livekit' || rawCallProvider === 'p2p' ? rawCallProvider : undefined
+  const callFallbackReason = typeof rawCallReason === 'string' ? rawCallReason : null
+  return {
+    ...rest,
+    id,
+    expiresAt,
+    activeVote,
+    ...(callProvider ? { callProvider, callFallbackReason } : {}),
+  }
 }
 
 export function isRoomExpired(room: Pick<GameRoom, 'expiresAt'>, now: number): boolean {
