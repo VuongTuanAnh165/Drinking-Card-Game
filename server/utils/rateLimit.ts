@@ -2,8 +2,8 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { Firestore } from 'firebase-admin/firestore'
 import { createError, getHeader, getRequestIP, type H3Event } from 'h3'
 
-export const AI_DEVICE_DAILY_LIMIT = 5
-export const AI_IP_DAILY_LIMIT = 15
+export const AI_DEVICE_DAILY_LIMIT = 8
+export const AI_IP_DAILY_LIMIT = 20
 export const HOT_CARD_COOLDOWN_MS = 60_000
 export const AI_COOKIE_NAME = 'latkeo_ai'
 export const TTS_DEVICE_DAILY_LIMIT = 12

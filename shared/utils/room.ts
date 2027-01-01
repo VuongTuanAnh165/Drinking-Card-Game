@@ -32,6 +32,8 @@ export function buildRoomDocument(params: {
 }): GameRoom {
   const { code, hostUid, input, now, deckSeed } = params
   const profile = input.hostProfile
+  const cleanTags = profile.personaTags?.filter((t) => t.length > 0)
+  const cleanSecret = profile.secretNote?.trim()
   const host: Player = {
     id: hostUid,
     name: profile.name,
@@ -39,6 +41,8 @@ export function buildRoomDocument(params: {
     ...(profile.gender ? { gender: profile.gender } : {}),
     isNonAlcohol: profile.isNonAlcohol,
     ...(profile.customPenaltyText ? { customPenaltyText: profile.customPenaltyText } : {}),
+    ...(cleanTags?.length ? { personaTags: cleanTags } : {}),
+    ...(cleanSecret ? { secretNote: cleanSecret } : {}),
     status: 'active',
     isOnline: true,
     joinedAt: now,

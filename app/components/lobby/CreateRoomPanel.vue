@@ -19,7 +19,24 @@
       />
     </label>
 
+    <div v-if="config.tableType === 'deck'" class="rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3.5">
+      <label for="room-scenario" class="text-xs font-extrabold text-white">🎬 Bối cảnh / Kịch bản bàn chơi (tùy chọn)</label>
+      <textarea
+        id="room-scenario"
+        v-model="scenarioBrief"
+        rows="2"
+        maxlength="400"
+        aria-describedby="room-scenario-hint"
+        placeholder="VD: Hội cấp 3 gặp lại sau 5 năm, Tuấn mới chia tay..."
+        class="mt-1.5 w-full rounded-xl border border-white/15 bg-black/40 p-3 text-base text-white placeholder:text-zinc-500 outline-none focus:border-violet-400"
+      />
+      <p id="room-scenario-hint" class="mt-1 text-xs text-zinc-400">
+        Vào phòng chờ, đợi mọi người thả mật báo rồi bấm AI Đạo Diễn.
+      </p>
+    </div>
+
     <ProfileQuickForm
+      :show-persona="config.tableType === 'deck'"
       submit-label="📡 Tạo phòng nhiều máy"
       :busy="isCreating"
       :disabled="Boolean(blockReason)"
@@ -53,6 +70,7 @@ const firebaseRoom = useFirebaseRoom()
 const isCreating = ref(false)
 const errorMessage = ref('')
 const enableVideoCall = ref(false)
+const scenarioBrief = ref('')
 
 async function onCreate(hostProfile: JoinProfile) {
   if (isCreating.value || props.blockReason) return
@@ -78,6 +96,7 @@ async function onCreate(hostProfile: JoinProfile) {
         defaultPenalty,
         ...(props.customCards?.length && !isKingsCup && props.config.useCustomDeckOnly ? { useCustomDeckOnly: true } : {}),
         ...(isKingsCup ? { kingsCupCustomRules: { ...userStore.kingsCupCustomRules } } : {}),
+        ...(!isKingsCup && scenarioBrief.value.trim() ? { scenarioBrief: scenarioBrief.value.trim() } : {}),
         ...(enableVideoCall.value ? { enableVideoCall: true } : {}),
       },
       ...(props.customCards?.length && !isKingsCup ? { customCards: [...props.customCards] } : {}),

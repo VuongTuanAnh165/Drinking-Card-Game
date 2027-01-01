@@ -62,3 +62,14 @@
 - [x] **Task V5** (`DONE` — `75e337e`): Nút `🔊/⏹️` trên `PlayingCard.vue` (`@pointerdown.stop` & `@click.stop`), cài đặt MC đọc bài trên `AudioController.vue`, `VideoTile.vue`, `VideoCallBar.vue`, `VideoSpotlightPip.vue`, `VideoGalleryDrawer.vue`.
 - [x] **Task V6** (`DONE` — `372f52b`): Tích hợp MC đọc bài + Video Call vào `play/local.vue`, `CreateRoomPanel.vue`, `VoteModal.vue` (`#spotlight`), `room/[code].vue` (persistent audio sink qua mọi phase), `screen/[code].vue` (TV MC + Spotlight có khóa Livestream) và dừng MC khi Timer vào 3s cuối.
 - [x] **Task V7** (`DONE`): Anti-Sloppy audit, kiểm chứng `.vercel/output/static` (0 secret, `livekit-client` tách async chunk ngoài `/play/local`), cập nhật `README.md`, pass 3 cổng `vitest` + `nuxt typecheck` + `npm run build`.
+
+## Phase 5 (v3): AI Đạo Diễn 3 Hồi & Kịch Bản Theo Bối Cảnh (`Task S1 → S6`)
+Kế hoạch: [ke_hoach_nang_cap_kich_ban_ai_dao_dien.md](docs/ke_hoach_nang_cap_kich_ban_ai_dao_dien.md).
+- [x] **Task S1** (`DONE`): `personaTags`/`secretNote`, lọc bài theo số người và bàn online, nhịp 15/50/35, `buildScenarioArcDeck`, trộn bài AI không trùng lá và luôn kết bằng cao trào, bỏ ghế đã rời khi bắt đầu ván (`planStartGame`).
+- [x] **Task S2** (`DONE`): mục đích `director` (ngân sách 14s, Vercel `maxDuration` 30s), mật báo phòng gửi AI dạng ẩn danh, kho tĩnh dự phòng chia đúng 3 hồi, quota 8 lượt/máy và 20 lượt/IP mỗi ngày.
+- [x] **Task S3** (`DONE`): viết lại các lá nhạt ở `party`/`chill`, gắn `minPlayers`/`inPersonOnly`, sửa mô tả lá chức năng lệch engine, `{randomPlayer}` không trùng `{nextPlayer}`.
+- [x] **Task S4** (`DONE`): `PersonaFields.vue`, `ScenarioDirectorPanel.vue`, `useAiDeckRequest.ts` (dùng chung với `AiPromptModal`).
+- [x] **Task S5** (`DONE`): nối `/setup`, `/room/[code]`, `/play/local`; `planLobbyScenario` ghi bài và cấu hình trong một lần.
+- [x] **Task S6** (`DONE`): `npx vitest run` 181/181 PASS · `npx nuxt typecheck` 0 lỗi · `npm run build` PASS · kiểm bằng Chrome 375px với API AI và Firebase giả lập.
+- Review độc lập: 0 Critical, 6 Important đã sửa (huy hiệu mật báo chỉ mình thấy, vào phòng bằng transaction, không mất kịch bản khi lưu hỏng, không nhận bài của vibe cũ, báo đúng số lá, không tự khoe tâm trạng cũ). Thêm 31 lá chơi được qua camera (`spicy-18` 101, `couple` 90).
+- Còn phải làm tay: thử với key AI thật (xem log `[ai] ...: timeout`) và phòng Firebase thật trên 2 máy.

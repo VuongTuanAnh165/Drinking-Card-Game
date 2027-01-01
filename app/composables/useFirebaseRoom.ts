@@ -2,7 +2,6 @@ import { useIntervalFn, useNow } from '@vueuse/core'
 import {
   arrayUnion,
   doc,
-  getDoc,
   increment,
   onSnapshot,
   runTransaction,
@@ -29,6 +28,8 @@ import {
   normalizeRoom,
   planJoin,
   planLobbyQuit,
+  planLobbyScenario,
+  planStartGame,
   roomToGameState,
   skipAfkTurnState,
 } from '~/utils/roomSync'
@@ -240,19 +241,23 @@ export function useFirebaseRoom() {
     try {
       const loaded = await ensureSilentAuth()
       const ref = doc(loaded.db, 'rooms', roomCode)
-      const snap = await getDoc(ref)
-      const current = snap.exists() ? normalizeRoom(snap.id, snap.data()) : null
-      const plan = planJoin(current, uid.value, parsedProfile.data, Date.now())
-      if (!plan.ok) {
-        error.value = plan.error
+      // Read and write together: a seat taken back while the host starts would be active but never get a turn
+      const joinError = await runTransaction(loaded.db, async (tx) => {
+        const snap = await tx.get(ref)
+        const current = snap.exists() ? normalizeRoom(snap.id, snap.data()) : null
+        const plan = planJoin(current, uid.value, parsedProfile.data, Date.now())
+        if (!plan.ok) return plan.error
+        const patch =
+          plan.kind === 'join'
+            ? { [`playersMap.${uid.value}`]: plan.player, playerOrder: arrayUnion(uid.value), updatedAt: Date.now() }
+            : plan.patch
+        if (Object.keys(patch).length > 0) tx.update(ref, patch)
+        return null
+      })
+      if (joinError) {
+        error.value = joinError
         return false
       }
-
-      const patch =
-        plan.kind === 'join'
-          ? { [`playersMap.${uid.value}`]: plan.player, playerOrder: arrayUnion(uid.value), updatedAt: Date.now() }
-          : plan.patch
-      if (Object.keys(patch).length > 0) await updateDoc(ref, patch)
 
       subscribe(ref)
       document.addEventListener('visibilitychange', onVisibilityChange)
@@ -310,31 +315,12 @@ export function useFirebaseRoom() {
     return transact((current) => buildRoomPatch(current, mutate(roomToGameState(current)), Date.now()))
   }
 
-  /** Host only, lobby only: deals the seeded deck and hands the first turn to the first active player. */
   function startGame(): Promise<boolean> {
-    return transact((current) => {
-      if (current.hostId !== uid.value || current.status !== 'lobby') return {}
-      const prev = roomToGameState(current)
-      const firstUid = current.playerOrder.find((id) => current.playersMap[id]?.status === 'active') ?? ''
-      return buildRoomPatch(
-        current,
-        {
-          ...prev,
-          status: prev.deck.length > 0 && firstUid ? 'playing' : 'finished',
-          currentTurnUid: firstUid,
-          currentCardIndex: 0,
-          isCardFlipped: false,
-        },
-        Date.now(),
-      )
-    })
+    return transact((current) => planStartGame(current, uid.value, Date.now()))
   }
 
-  /** Host only, lobby only (rules freeze aiCards once the game starts): AI opening cards for every device's deck. */
-  function setLobbyAiCards(cards: Card[]): Promise<boolean> {
-    return transact((current) =>
-      current.hostId === uid.value && current.status === 'lobby' ? { aiCards: cards, updatedAt: Date.now() } : {},
-    )
+  function setLobbyScenario(scenario: { cards: Card[]; scenarioBrief: string; aiDirectorOnly: boolean }): Promise<boolean> {
+    return transact((current) => planLobbyScenario(current, uid.value, scenario, Date.now()))
   }
 
   function skipAfkTurn(): Promise<boolean> {
@@ -400,7 +386,12 @@ export function useFirebaseRoom() {
   /** Edits own profile fields via `playersMap.<uid>.<field>` dot paths. */
   async function updateMyPlayer(fields: EditablePlayerFields): Promise<boolean> {
     const parsed = HostProfileInputSchema.partial().safeParse(fields)
-    if (!roomRef || !me.value || !parsed.success) return false
+    if (!roomRef || !me.value) return false
+    if (!parsed.success) {
+      actionError.value = 'invalid_profile'
+      return false
+    }
+    actionError.value = null
     const patch: Record<string, unknown> = { updatedAt: Date.now() }
     for (const [key, value] of Object.entries(parsed.data)) {
       if (value !== undefined) patch[`playersMap.${uid.value}.${key}`] = value
@@ -438,7 +429,7 @@ export function useFirebaseRoom() {
     leave,
     applyAction,
     startGame,
-    setLobbyAiCards,
+    setLobbyScenario,
     skipAfkTurn,
     takeoverHost,
     castVote,

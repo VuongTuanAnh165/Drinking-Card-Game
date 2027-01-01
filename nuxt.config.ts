@@ -12,6 +12,8 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: 'vercel',
+    // A full AI director screenplay may run 15.5s, above the 10s default of older Vercel projects
+    vercel: { functions: { maxDuration: 30 } },
   },
 
   // Same headers as vercel.json, emitted into .vercel/output/config.json so they apply with any preset.

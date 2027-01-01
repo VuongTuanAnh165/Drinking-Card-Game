@@ -14,6 +14,8 @@ export interface SavedPlayerProfile {
   gender?: 'male' | 'female' | 'other'
   isNonAlcohol: boolean
   customPenaltyText?: string
+  /** Mood chips only: the secret note is never written to this device. */
+  personaTags?: string[]
 }
 
 export interface SavedFriendGroup {
@@ -119,6 +121,7 @@ export const useUserLocalStore = defineStore('userLocal', {
           gender: p.gender,
           isNonAlcohol: p.isNonAlcohol,
           customPenaltyText: p.customPenaltyText?.trim() || undefined,
+          personaTags: p.personaTags,
         })),
         updatedAt: Date.now(),
       }

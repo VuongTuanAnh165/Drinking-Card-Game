@@ -94,10 +94,10 @@ describe('useSeededShuffle', () => {
     const largePool = makeSampleCards({ t1: 20, t2: 40, t3: 25 })
 
     it.each([
-      { deckSize: 25 as const, expected: { t1: 5, t2: 13, t3: 7 } },
-      { deckSize: 40 as const, expected: { t1: 8, t2: 20, t3: 12 } },
-      { deckSize: 60 as const, expected: { t1: 12, t2: 30, t3: 18 } },
-    ])('cắt chuẩn tỷ lệ 20/50/30 cho bàn $deckSize lá', ({ deckSize, expected }) => {
+      { deckSize: 25 as const, expected: { t1: 4, t2: 13, t3: 8 } },
+      { deckSize: 40 as const, expected: { t1: 6, t2: 20, t3: 14 } },
+      { deckSize: 60 as const, expected: { t1: 9, t2: 30, t3: 21 } },
+    ])('cắt chuẩn tỷ lệ 15/50/35 cho bàn $deckSize lá', ({ deckSize, expected }) => {
       const deck = buildPacedDeck(largePool, 77777, deckSize)
 
       expect(deck).toHaveLength(deckSize)

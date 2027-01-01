@@ -9,10 +9,11 @@ export const PARTY_CARDS: Card[] = [
     type: 'truth',
     vibe: 'party',
     intensity: 1,
-    title: 'Báo thức buổi sáng',
+    title: 'Cứu Ai Bỏ Ai',
     content:
-      '{player} đặt bao nhiêu cái báo thức mỗi sáng mà vẫn đi làm hoặc đi học trễ như thường? Nếu từ chối khai thật, chịu phạt!',
+      'Nếu rớt xuống sông chỉ kịp kéo 1 người lên bờ giữa {nextPlayer} và {randomPlayer}, {player} cứu ai và bỏ lại ai? Chỉ mặt ngay hoặc uống phạt!',
     penaltyWeight: 1,
+    minPlayers: 3,
   },
   {
     id: 'party-002',
@@ -34,6 +35,7 @@ export const PARTY_CARDS: Card[] = [
     content:
       'Trong bàn này, {player} thấy ai hay lấy lý do "bận đột xuất" để trốn kèo nhiều nhất? Chỉ mặt điểm tên ngay!',
     penaltyWeight: 1,
+    minPlayers: 3,
   },
   {
     id: 'party-004',
@@ -51,9 +53,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'truth',
     vibe: 'party',
     intensity: 1,
-    title: 'Chúa tể bom tin nhắn',
+    title: 'Gõ Chữ Cái Lộ Người Quen',
     content:
-      '{player} có hay đọc tin nhắn trên thông báo rồi giả vờ chưa xem để lười trả lời không? Nếu có, lần lâu nhất là bao lâu?',
+      '{player} mở ô tìm kiếm tin nhắn, gõ chữ cái đầu tên của {randomPlayer}: người đầu tiên hiện ra là ai và tin nhắn cuối nói gì? Khai thật hoặc uống!',
     penaltyWeight: 1,
   },
   {
@@ -61,19 +63,20 @@ export const PARTY_CARDS: Card[] = [
     type: 'truth',
     vibe: 'party',
     intensity: 1,
-    title: 'Món ăn kỳ dị',
+    title: 'Than Nghèo Nhưng Sống Sang',
     content:
-      'Kể tên một món ăn hoặc cách kết hợp đồ ăn quái đản nhất mà {player} cực mê nhưng cả hội thấy khó hiểu.',
+      'Trong bàn này, {player} nghi ai hay than hết tiền trốn kèo bạn bè nhưng khuya vẫn âm thầm chốt đơn trà sữa, đồ hiệu đều tay nhất? Chỉ thẳng tên!',
     penaltyWeight: 1,
+    minPlayers: 3,
   },
   {
     id: 'party-007',
     type: 'truth',
     vibe: 'party',
     intensity: 1,
-    title: 'Chi tiêu vô tri',
+    title: 'Sao Kê Chuyển Khoản Cuối',
     content:
-      'Món đồ vô dụng nhất mà {player} từng chốt đơn lúc nửa đêm vì bị quảng cáo dụ là gì? Giá bao nhiêu?',
+      '{player} mở app ngân hàng hoặc ví điện tử, đọc to số tiền và nội dung giao dịch chuyển đi gần nhất! Ngại công khai thì tự giác chịu phạt.',
     penaltyWeight: 1,
   },
   {
@@ -103,9 +106,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'truth',
     vibe: 'party',
     intensity: 2,
-    title: 'Biệt danh thời trẻ trâu',
+    title: 'Kẹt Thang Máy Định Mệnh',
     content:
-      '{player} từng đặt tên nick Yahoo, Facebook hoặc game thời học sinh sến rện hay ngầu lòi tới mức nào? Đọc to cho cả bàn nghe!',
+      'Nếu bị nhốt chung thang máy mất điện 2 tiếng với người yêu cũ gần nhất hoặc sếp khó tính nhất, {player} chọn ai và câu đầu tiên mở lời là gì?',
     penaltyWeight: 2,
   },
   {
@@ -128,6 +131,7 @@ export const PARTY_CARDS: Card[] = [
       'Nếu phải đi du lịch xa 5 ngày chỉ với 1 người trong bàn, {player} sẽ né {nextPlayer} hay chọn {nextPlayer}? Giải thích trong 10 giây!',
     penaltyWeight: 2,
     timerSeconds: 10,
+    minPlayers: 3,
   },
   {
     id: 'party-013',
@@ -145,9 +149,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'truth',
     vibe: 'party',
     intensity: 2,
-    title: 'Nghệ thuật sống ảo',
+    title: 'Từ Khóa Nhạy Cảm Trong Chat',
     content:
-      'Tấm ảnh gần nhất {player} đăng lên mạng xã hội mất bao nhiêu lần chụp và chỉnh mấy app mới dám bấm đăng?',
+      '{player} gõ chữ "nhớ" hoặc "xin lỗi" vào thanh tìm kiếm tin nhắn: đọc nguyên văn câu gần nhất hiện ra và nói rõ gửi cho ai, hoặc chịu phạt!',
     penaltyWeight: 2,
   },
   {
@@ -244,6 +248,7 @@ export const PARTY_CARDS: Card[] = [
     content:
       'Trong bàn này, {player} thấy ai dễ bị lừa tình nhất và ai mỏ hỗn nhưng sống tình cảm nhất? Phải chỉ rõ cả 2 người!',
     penaltyWeight: 3,
+    minPlayers: 3,
   },
   {
     id: 'party-024',
@@ -297,9 +302,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 1,
-    title: 'Tạo dáng bìa tạp chí',
+    title: 'Bắt Bệnh Red Flag 15 Giây',
     content:
-      '{player} phải tạo 3 dáng chụp ảnh high-fashion cực ngầu ngay tại chỗ để {nextPlayer} chụp lại làm kỷ niệm.',
+      'Trong 15 giây, {player} phải chỉ ra đúng 3 điểm "cờ đỏ" của {nextPlayer} mà ai yêu vào cũng phải dè chừng. Ấp úng không đủ 3 ý là phạt!',
     penaltyWeight: 1,
     timerSeconds: 15,
   },
@@ -320,9 +325,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 1,
-    title: 'Ca sĩ quán nhậu',
+    title: 'Diễn Cảnh Chia Tay Văn Vở',
     content:
-      '{player} chọn một bài hát đang hot và hát chay đoạn điệp khúc với biểu cảm đau khổ tột độ.',
+      '{player} nhìn thẳng vào {randomPlayer} và nhập vai nói lời chia tay kinh điển "Anh/em rất tốt nhưng mình không hợp" sao cho đối phương không nhịn được cười!',
     penaltyWeight: 1,
     requiresVote: true,
   },
@@ -341,9 +346,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 1,
-    title: 'Thử thách giữ thăng bằng',
+    title: 'Giải Trình Ảnh Chụp Màn Hình',
     content:
-      '{player} đứng co 1 chân, nhắm mắt và đếm ngược từ 15 về 1 mà không bị loạng choạng.',
+      '{player} mở mục Ảnh chụp màn hình (Screenshots), giơ tấm ảnh gần thứ 2 lên 5 giây và giải trình chụp để làm gì, gửi đi đâu!',
     penaltyWeight: 1,
     timerSeconds: 20,
   },
@@ -352,9 +357,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 1,
-    title: 'Bình luận viên thể thao',
+    title: 'Công Tố Viên Bàn Nhậu',
     content:
-      '{player} tường thuật trực tiếp cảnh {nextPlayer} cầm ly lên uống như đang bình luận chung kết World Cup.',
+      '{player} làm công tố viên: nêu 1 "tội" có thật của {nextPlayer} với hội trong tháng này kèm bằng chứng. Cả bàn nghe xong thấy vu khống thì {player} tự chịu phạt!',
     penaltyWeight: 1,
     requiresVote: true,
   },
@@ -373,11 +378,10 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 2,
-    title: 'Gọi điện hỏi thăm vô tri',
+    title: 'Ai Bị Bơ Trước',
     content:
-      '{player} gọi điện cho 1 người quen ngoài bàn, hỏi đúng câu "Tối nay trời có mưa không?" rồi cảm ơn cúp máy cực lịch sự.',
+      '{player} và {nextPlayer} cùng lúc gọi loa ngoài cho 1 người bạn ngoài bàn. Ai được bắt máy sau (hoặc bị bơ luôn) thì chịu phạt và khai vì sao bị bơ!',
     penaltyWeight: 2,
-    requiresVote: true,
   },
   {
     id: 'party-036',
@@ -395,11 +399,11 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 2,
-    title: 'Diễn xuất không lời',
+    title: 'Tự Luyến Mặt Lạnh 15 Giây',
     content:
-      '{player} chỉ dùng ngôn ngữ cơ thể để diễn tả câu "Hết tiền nhưng vẫn thích sĩ diện" trong 20 giây cho cả bàn đoán.',
+      '{player} nhìn thẳng cả bàn (hoặc ống kính) tự tâng bốc nhan sắc và độ đào hoa của bản thân 4 câu cực lố mà cấm được nhếch mép cười!',
     penaltyWeight: 2,
-    timerSeconds: 20,
+    timerSeconds: 15,
     requiresVote: true,
   },
   {
@@ -407,9 +411,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 2,
-    title: 'Lồng tiếng quảng cáo',
+    title: 'Livestream Rao Bán Bạn Thân',
     content:
-      '{player} cầm món đồ bất kỳ trên bàn và diễn cảnh chốt đơn bán hàng livestream trong 15 giây thật mượt mà.',
+      '{player} chốt đơn giới thiệu "xả kho" {randomPlayer} cho hội độc thân trong 15 giây: phải nêu đủ cả ưu điểm lẫn 1 lỗi nhà sản xuất!',
     penaltyWeight: 2,
     timerSeconds: 15,
     requiresVote: true,
@@ -430,9 +434,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 2,
-    title: 'Gửi icon khó hiểu',
+    title: 'Lướt Mù Danh Bạ',
     content:
-      '{player} gửi liền 3 biểu tượng quả chuối hoặc con lươn cho người thứ 4 trong danh sách tin nhắn gần đây và không giải thích.',
+      '{player} nhắm mắt lướt danh bạ tới khi {nextPlayer} hô "Dừng!". Trúng ai thì khai thật lần cuối liên lạc với người đó là vì chuyện gì, né là chịu phạt!',
     penaltyWeight: 2,
   },
   {
@@ -445,15 +449,16 @@ export const PARTY_CARDS: Card[] = [
       '{player} phải rap freestyle 4 câu có đủ tên của 3 người bất kỳ trên bàn trên nền nhịp vỗ tay của cả nhóm.',
     penaltyWeight: 2,
     requiresVote: true,
+    minPlayers: 3,
   },
   {
     id: 'party-042',
     type: 'dare',
     vibe: 'party',
     intensity: 2,
-    title: 'Múa phụ họa nhiệt tình',
+    title: 'Diễn Lại Bạn Lúc Say',
     content:
-      '{nextPlayer} ngân nga một giai điệu bất kỳ trong 15 giây, {player} phải nhảy minh họa thật nhập tâm không được ngượng.',
+      '{player} có 15 giây diễn lại đúng dáng vẻ của {nextPlayer} lúc ngà ngà say. Giống tới mức ai cũng phá lên cười thì thoát, diễn nhạt thì chịu phạt!',
     penaltyWeight: 2,
     timerSeconds: 15,
     requiresVote: true,
@@ -467,17 +472,18 @@ export const PARTY_CARDS: Card[] = [
     content:
       '{player} đi vòng quanh bàn bắt tay từng người và nói thật nghiêm túc "Cảm ơn vì đã trả nợ cho tôi" trước mặt cả quán.',
     penaltyWeight: 2,
+    inPersonOnly: true,
+    minPlayers: 3,
   },
   {
     id: 'party-044',
     type: 'dare',
     vibe: 'party',
     intensity: 2,
-    title: 'Kể chuyện ma hài hước',
+    title: 'Voice Note Thử Lòng Bạn Thân',
     content:
-      '{player} kể một câu chuyện ma trong 20 giây nhưng phải chèn ít nhất 3 tên món ăn trên bàn vào tình tiết chính.',
+      '{player} bấm ghi âm gửi 1 đứa bạn ngoài bàn câu: "Ê tao lỡ nghe hết chuyện hôm bữa của mày rồi nha" và cho cả bàn hóng tin nhắn trả lời!',
     penaltyWeight: 2,
-    timerSeconds: 20,
     requiresVote: true,
   },
   {
@@ -485,9 +491,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 2,
-    title: 'Đội trưởng cổ vũ',
+    title: 'Lời Thề Chống Lươn',
     content:
-      '{player} đứng lên hô vang khẩu hiệu "Hôm nay không vui không về, ai về trước khao cả bàn!" bằng giọng hào sảng nhất.',
+      '{player} tuyên thệ bỏ 1 tật xấu của mình; nếu bất kỳ ai trên bàn bóc mẽ được bằng chứng bạn vừa tái phạm trong 7 ngày qua thì {player} phạt gấp đôi!',
     penaltyWeight: 2,
   },
   {
@@ -495,9 +501,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'dare',
     vibe: 'party',
     intensity: 2,
-    title: 'Thử thách tay nghịch',
+    title: 'Đọc Chính Tả Chết Người',
     content:
-      '{player} phải dùng tay không thuận để rót nước, gắp đồ ăn hoặc cầm ly trong suốt 2 vòng tới; làm rơi là chịu phạt!',
+      '{nextPlayer} đọc chính tả 1 câu (không xúc phạm ai), {player} phải gửi nguyên văn cho người vừa nhắn tin gần nhất. Không dám bấm gửi thì chịu phạt!',
     penaltyWeight: 2,
   },
   {
@@ -543,6 +549,7 @@ export const PARTY_CARDS: Card[] = [
       '{player} quỳ một gối trước {oppositeGender}, cầm chiếc thìa hoặc khăn giấy như bó hoa và đọc lời cầu hôn sến nhất có thể.',
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
   },
   {
     id: 'party-051',
@@ -565,6 +572,7 @@ export const PARTY_CARDS: Card[] = [
       '{player} đi catwalk một vòng quanh khu vực bàn ngồi với thần thái siêu mẫu, kết thúc bằng cú xoay người tạo dáng.',
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
   },
   {
     id: 'party-053',
@@ -576,6 +584,7 @@ export const PARTY_CARDS: Card[] = [
       '{player} quay sang bàn bên cạnh hoặc nhân viên quán xin một cái đập tay khích lệ kèm câu "Chúc tôi thắng ván bài này đi!".',
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
   },
   {
     id: 'party-054',
@@ -640,7 +649,7 @@ export const PARTY_CARDS: Card[] = [
     intensity: 2,
     title: 'Cú Bẻ Lái Gắt',
     content:
-      'Đảo ngược chiều xoay bàn tiệc ngay lập tức! {nextPlayer} tạm nghỉ, người phía sau {player} chuẩn bị nhận sóng.',
+      'Đảo ngược chiều xoay bàn tiệc ngay lập tức! Ai vừa xong lượt trước {player} tưởng được nghỉ thì quay lại đón sóng tiếp theo.',
     functionEffect: 'reverse',
   },
   {
@@ -799,9 +808,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'group',
     vibe: 'party',
     intensity: 1,
-    title: 'Ai Đến Muộn Nhất',
+    title: 'Cược 1-2-3: Đọc Trộm Hay Bị Đọc',
     content:
-      'Điểm danh hội cao su! Người có mặt trễ nhất trong buổi tụ họp hôm nay tự giác nhận 1 hình phạt khai vị.',
+      'Đếm 1-2-3 cùng giơ 1 ngón nếu "thà lén đọc tin nhắn người yêu", 2 ngón nếu "thà để người yêu đọc hết tin nhắn của mình". Phe ít hơn chịu phạt, hòa thì cùng uống!',
     penaltyWeight: 1,
   },
   {
@@ -809,10 +818,11 @@ export const PARTY_CARDS: Card[] = [
     type: 'group',
     vibe: 'party',
     intensity: 1,
-    title: 'Pin Yếu Dưới 30%',
+    title: 'Truy Tìm Kẻ Ngầm Lụy Tình',
     content:
-      'Kiểm tra pin điện thoại ngay! Ai đang để pin dưới 30% chứng tỏ sống bất chấp, chịu phạt chung cho tỉnh táo.',
+      'Đếm 1-2-3 cả bàn cùng gọi tên người bên ngoài tỏ vẻ bất cần nhưng thực chất lụy tình nhất! Ai bị gọi tên nhiều nhất chịu phạt (hòa thì cùng uống)!',
     penaltyWeight: 1,
+    minPlayers: 3,
   },
   {
     id: 'party-075',
@@ -821,17 +831,18 @@ export const PARTY_CARDS: Card[] = [
     intensity: 2,
     title: 'Bỏ Phiếu Kẻ Mỏ Hỗn',
     content:
-      'Cả bàn đếm 1-2-3 rồi đồng loạt chỉ tay vào người hay cà khịa nhất hội. Ai nhận nhiều ngón tay nhất chịu phạt!',
+      'Cả bàn đếm 1-2-3 rồi đồng loạt gọi tên hoặc chỉ vào người hay cà khịa nhất hội. Ai nhận nhiều phiếu nhất chịu phạt!',
     penaltyWeight: 2,
+    minPlayers: 3,
   },
   {
     id: 'party-076',
     type: 'group',
     vibe: 'party',
     intensity: 2,
-    title: 'Kể Tên Món Nhậu Cấp Tốc',
+    title: 'Đua Tin Nhắn Trả Lời',
     content:
-      'Bắt đầu từ {player}, cả bàn xoay vòng kể tên các món ăn vặt hoặc đồ nhắm; ai bí quá 5 giây hoặc lặp lại thì chịu phạt!',
+      'Cả bàn cùng nhắn "Đang làm gì đó?" cho 1 người ngoài bàn ngay bây giờ. Ai được trả lời sớm nhất thì thoát, người bị bơ lâu nhất sau 2 phút chịu phạt!',
     penaltyWeight: 2,
   },
   {
@@ -839,9 +850,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'group',
     vibe: 'party',
     intensity: 2,
-    title: 'Team Đồ Đen Điểm Danh',
+    title: 'Cược 1-2-3: 2 Tỷ Hay Chân Ái',
     content:
-      'Hội "hệ tâm linh" mặc áo hoặc quần màu đen đâu rồi! Tất cả thành viên đang diện sắc đen cùng chịu phạt chung.',
+      'Đếm 1-2-3 cùng giơ 1 ngón nếu chọn "Nhận 2 tỷ nhưng độc thân 3 năm", giơ 2 ngón nếu chọn "Gặp đúng chân ái ngay tháng sau". Phe thiểu số uống (hòa uống chung)!',
     penaltyWeight: 2,
   },
   {
@@ -849,9 +860,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'group',
     vibe: 'party',
     intensity: 2,
-    title: 'Phản Xạ Chạm Mũi',
+    title: 'Ba Chuyện Một Chuyện Bịa',
     content:
-      'Ngay khi {player} đọc xong câu này, cả bàn phải chạm tay vào mũi mình; người chậm nhất nhận ngay 1 lượt phạt!',
+      '{player} kể 3 chuyện về mình, trong đó đúng 1 chuyện bịa. Đếm 1-2-3 cả bàn giơ ngón tay đoán chuyện số mấy: ai đoán sai chịu phạt, tất cả đoán trúng thì {player} uống!',
     penaltyWeight: 2,
   },
   {
@@ -871,8 +882,9 @@ export const PARTY_CARDS: Card[] = [
     intensity: 3,
     title: 'Quán Quân Hứa Hẹn',
     content:
-      'Đồng loạt chỉ tay vào người hay nhận kèo "để tao lo" rồi sủi mất tăm nhất nhóm. Người nhận nhiều phiếu nhất chịu phạt x2!',
+      'Đồng loạt gọi tên người hay nhận kèo "để tao lo" rồi sủi mất tăm nhất nhóm. Người nhận nhiều phiếu nhất chịu phạt x2!',
     penaltyWeight: 3,
+    minPlayers: 3,
   },
 
   // =========================================================================
@@ -893,9 +905,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'duel',
     vibe: 'party',
     intensity: 1,
-    title: 'Đua Đọc Líu Lưỡi',
+    title: 'Đua Bóc Mẽ',
     content:
-      '{player} và {randomPlayer} thi đọc câu "Nồi đồng nấu ốc nồi đất nấu ếch" 3 lần liên tiếp; ai vấp trước chịu phạt!',
+      '{player} và {randomPlayer} thay phiên kể 1 pha "quê độ" có thật của đối phương. Ai hết vốn trước hoặc đỏ mặt xin dừng trước thì chịu phạt!',
     penaltyWeight: 1,
   },
   {
@@ -913,11 +925,10 @@ export const PARTY_CARDS: Card[] = [
     type: 'duel',
     vibe: 'party',
     intensity: 2,
-    title: 'Thách Đấu Nhịn Cười',
+    title: 'Ai Hiểu Ai Hơn',
     content:
-      '{player} và {oppositeGender} thay phiên kể 1 câu chuyện nhạt nhẽo nhất trong 20 giây; ai bật cười trước là thua!',
+      '{player} và {oppositeGender} đếm 1-2-3 rồi cùng nói to điều đối phương sợ bị cả bàn biết nhất. Ai đoán xa sự thật hơn thì chịu phạt!',
     penaltyWeight: 2,
-    timerSeconds: 20,
   },
   {
     id: 'party-085',
@@ -928,15 +939,16 @@ export const PARTY_CARDS: Card[] = [
     content:
       '{player} chọn một đối thủ ngang tài ngang sức trên bàn để đấu vật ngón cái 1 hiệp duy nhất. Ai bị đè ngón cái chịu phạt!',
     penaltyWeight: 2,
+    inPersonOnly: true,
   },
   {
     id: 'party-086',
     type: 'duel',
     vibe: 'party',
     intensity: 2,
-    title: 'Đọ Độ Dài Hơi',
+    title: 'Cân Não Tin Chưa Đọc',
     content:
-      '{player} và {nextPlayer} cùng hít sâu rồi ngân âm "Aaaa" không ngắt hơi; ai hết hơi trước lập tức chịu phạt!',
+      '{player} và {nextPlayer} đoán xem mình có nhiều hay ít tin nhắn chưa đọc hơn đối phương, rồi cùng lật máy đếm. Ai đoán sai chịu phạt!',
     penaltyWeight: 2,
   },
   {
@@ -946,7 +958,7 @@ export const PARTY_CARDS: Card[] = [
     intensity: 3,
     title: 'Tâm Linh Tương Thông',
     content:
-      '{player} bắt cặp đấu cùng {randomPlayer}: cả bàn hô 1 chủ đề, hai bạn phải hô cùng 1 đáp án sau 3 tiếng đếm; lệch là cả hai chịu phạt!',
+      '{player} bắt cặp đấu cùng {randomPlayer}: cả bàn hô 1 chủ đề, hai bạn phải hô cùng 1 đáp án sau 3 tiếng đếm; lệch thì người hô chậm hơn chịu phạt!',
     penaltyWeight: 3,
   },
   {
@@ -969,9 +981,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'party',
     intensity: 1,
-    title: 'Bom Hãng Trà Sữa',
+    title: 'Bom Red Flag Khi Yêu',
     content:
-      'Chuyền vòng kể tên các hãng trà sữa hoặc cà phê tại Việt Nam! Hết giờ ở lượt ai người đó chịu phạt ngay.',
+      'Xoay vòng kể nhanh 1 dấu hiệu "cờ đỏ" nguy hiểm khi mới tìm hiểu một người! Bí ý hoặc lặp lại lúc bom nổ là chịu phạt ngay.',
     timerSeconds: 18,
     penaltyWeight: 1,
   },
@@ -980,9 +992,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'party',
     intensity: 1,
-    title: 'Bom Món Ăn Đường Phố',
+    title: 'Bom Văn Vở Chia Tay',
     content:
-      'Kể tên các món ăn vặt vỉa hè bắt đầu bằng chữ B trước khi bom nổ! Ai đang cầm lượt lúc nổ thì chịu phạt.',
+      'Mỗi người đọc nhanh 1 câu lý do chia tay sáo rỗng kinh điển (VD: "Anh bận lo sự nghiệp") rồi đẩy lượt! Ai giữ lượt lúc bom nổ chịu phạt.',
     timerSeconds: 20,
     penaltyWeight: 1,
   },
@@ -991,9 +1003,9 @@ export const PARTY_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'party',
     intensity: 2,
-    title: 'Bom Lý Do Đi Muộn',
+    title: 'Bom Lời Nói Dối Quen Miệng',
     content:
-      'Nói nhanh 1 lý do kinh điển để giải thích vì sao đến trễ rồi chuyền lượt! Không được trùng ý, bom nổ tay ai người ấy chịu phạt.',
+      'Nói nhanh 1 câu nói dối ai cũng từng thốt ra (VD: "Đang ra tới đầu ngõ rồi") rồi chuyền lượt gấp! Không trùng ý, nổ ở ai người ấy uống.',
     timerSeconds: 22,
     penaltyWeight: 2,
   },
@@ -1046,10 +1058,10 @@ export const PARTY_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'party',
     intensity: 3,
-    title: 'Bom Kèo Chốt Đơn Cuối',
+    title: 'Bom Thủ Phạm Cháy Túi',
     content:
-      'Mỗi người khai 1 địa điểm ăn chơi muốn đi nhất cùng hội rồi đẩy bom tiếp! Chậm tay để bom nổ là chịu phạt thay cả bàn!',
-    timerSeconds: 30,
+      'Mỗi người khai nhanh 1 thứ làm mình bay sạch lương mỗi tháng rồi đẩy bom tiếp! Chậm tay để bom nổ là nhận phạt gấp đôi!',
+    timerSeconds: 25,
     penaltyWeight: 3,
   },
 ]

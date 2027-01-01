@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useIntervalFn, useNow, useOnline, useSessionStorage } from '@vueuse/core'
+import { until, useIntervalFn, useNow, useOnline, useSessionStorage } from '@vueuse/core'
 import { type ComponentPublicInstance, computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ActiveRulesBar from '~/components/game/ActiveRulesBar.vue'
 import EndGameAwards from '~/components/game/EndGameAwards.vue'
@@ -15,6 +15,7 @@ import VoteModal from '~/components/game/VoteModal.vue'
 import AiPromptModal from '~/components/lobby/AiPromptModal.vue'
 import ProfileQuickForm from '~/components/lobby/ProfileQuickForm.vue'
 import QrInviteModal from '~/components/lobby/QrInviteModal.vue'
+import ScenarioDirectorPanel, { type ScenarioChoice } from '~/components/lobby/ScenarioDirectorPanel.vue'
 import AudioController from '~/components/ui/AudioController.vue'
 import VideoCallBar from '~/components/call/VideoCallBar.vue'
 import VideoGalleryDrawer from '~/components/call/VideoGalleryDrawer.vue'
@@ -51,7 +52,7 @@ import { useUserLocalStore } from '~/stores/userLocalStore'
 import { type ActionMode, getCardActionMode, getPickerSetup, getPrimaryActionLabel } from '~/utils/cardAction'
 import { fireConfetti, flashScreen } from '~/utils/celebrate'
 import { createId } from '~/utils/createId'
-import { type JoinProfile, ROOM_ERROR_MESSAGES, ROOM_ERROR_VIEW } from '~/utils/roomSync'
+import { type JoinProfile, ROOM_ERROR_MESSAGES, ROOM_ERROR_VIEW, previewDeckSize } from '~/utils/roomSync'
 import {
   type TurnRef,
   canActOnTurn,
@@ -134,11 +135,16 @@ function savedProfile(): JoinProfile | null {
     ...(p.gender ? { gender: p.gender } : {}),
     isNonAlcohol: p.isNonAlcohol,
     ...(p.isNonAlcohol && p.customPenaltyText?.trim() ? { customPenaltyText: p.customPenaltyText.trim() } : {}),
+    // No mood chips here: everyone in the lobby sees them, and last week's mood may not suit this group
   }
 }
 
+// Kept for "Thử lại", so a tip typed before a network error is not lost
+let lastProfile: JoinProfile | null = null
+
 async function enterRoom(profile: JoinProfile) {
   hasTriedJoin.value = true
+  lastProfile = profile
   const ok = await firebaseRoom.join(code.value, profile)
   needsProfile.value = !ok && error.value === 'invalid_profile'
   if (ok) void unlockAudio()
@@ -146,16 +152,17 @@ async function enterRoom(profile: JoinProfile) {
 
 async function onProfileSubmit(profile: JoinProfile) {
   if (isEditingProfile.value) {
-    isEditingProfile.value = false
     const ok = await firebaseRoom.updateMyPlayer(profile)
-    if (ok) toast.add({ title: '✓ Đã cập nhật hồ sơ', color: 'success' })
+    if (!ok) return
+    isEditingProfile.value = false
+    toast.add({ title: '✓ Đã cập nhật hồ sơ', color: 'success' })
     return
   }
   await enterRoom(profile)
 }
 
 function retryJoin() {
-  const profile = savedProfile()
+  const profile = lastProfile ?? savedProfile()
   if (profile) void enterRoom(profile)
   else needsProfile.value = true
 }
@@ -194,14 +201,13 @@ const VIBE_LABEL: Record<string, string> = {
   spicy_18: '🌶️ 18+',
 }
 const configSummary = computed(() => {
-  const config = room.value?.config
-  if (!config) return ''
+  if (!room.value) return ''
+  const { config } = room.value
   if (config.tableType === 'kings_cup') return "🏆 Cốc Vua · 52 lá"
-  return `${VIBE_LABEL[config.vibe] ?? config.vibe} · ${config.deckSize} lá`
+  return `${VIBE_LABEL[config.vibe] ?? config.vibe} · ${previewDeckSize(room.value)} lá`
 })
 
 // ---------- AI (Host only) ----------
-const isLobbyAiOpen = ref(false)
 const isHotAiOpen = ref(false)
 const hotCooldownUntil = useState<number>('latkeo-ai-hot-cooldown', () => 0)
 const aiClock = useNow({ scheduler: (cb) => useIntervalFn(cb, 1000) })
@@ -223,11 +229,14 @@ const pendingHotCard = useSessionStorage<Card | null>(() => `latkeo-hot-card-${c
   },
 })
 
-function onLobbyAiCards(cards: Card[]) {
-  void guard(async () => {
-    const ok = await firebaseRoom.setLobbyAiCards(cards)
-    if (ok && cards.length) toast.add({ title: `✨ ${cards.length} lá chế riêng đã vào bộ bài của phòng`, color: 'success' })
-  })
+const tableMode = computed(() => (isVideoRoom.value ? 'online_video' : 'online_room'))
+
+const isDirecting = ref(false)
+
+/** Waits for a running write instead of using guard(), which would silently drop a finished screenplay. */
+async function onScenario(choice: ScenarioChoice): Promise<boolean> {
+  await until(isProcessing).toBe(false)
+  return firebaseRoom.setLobbyScenario(choice)
 }
 
 async function flushHotCard() {
@@ -933,7 +942,7 @@ onBeforeUnmount(() => {
             class="min-h-12 px-2 text-xs font-bold text-cyan-300"
             @click="isEditingProfile = !isEditingProfile"
           >
-            {{ isEditingProfile ? 'Đóng' : '✏️ Sửa hồ sơ' }}
+            {{ isEditingProfile ? 'Đóng' : room.config.tableType === 'deck' ? '✏️ Sửa hồ sơ & mật báo' : '✏️ Sửa hồ sơ' }}
           </button>
         </div>
 
@@ -941,6 +950,9 @@ onBeforeUnmount(() => {
           v-if="isEditingProfile"
           class="mt-2"
           submit-label="Lưu hồ sơ"
+          :secret-note="me?.secretNote"
+          :persona-tags="me?.personaTags ?? []"
+          :show-persona="room.config.tableType === 'deck'"
           :busy="false"
           @submit="onProfileSubmit"
         />
@@ -972,6 +984,11 @@ onBeforeUnmount(() => {
                 <span v-else>🍻 Chơi theo luật bàn</span>
                 · {{ player.isOnline ? 'Online' : 'Offline' }}
               </p>
+              <p v-if="player.personaTags?.length || (player.secretNote && player.id === uid)" class="mt-1 flex flex-wrap gap-1 text-xs font-semibold">
+                <span v-for="tag in player.personaTags" :key="tag" class="rounded-full bg-violet-500/20 px-2 py-0.5 text-violet-100">{{ tag }}</span>
+                <!-- Own row only: a public badge would name the informant -->
+                <span v-if="player.secretNote && player.id === uid" class="rounded-full bg-white/10 px-2 py-0.5 text-zinc-200">🕵️ Bạn đã gửi mật báo (chỉ bạn thấy)</span>
+              </p>
             </div>
             <button
               v-if="isHost && player.id !== uid && !player.isOnline"
@@ -986,8 +1003,23 @@ onBeforeUnmount(() => {
           </li>
         </ul>
 
-        <!-- Vùng thao tác 1/3 dưới -->
-        <div class="space-y-2.5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <ScenarioDirectorPanel
+          v-if="isHost && room.config.tableType === 'deck'"
+          class="mt-4"
+          :vibe="room.config.vibe"
+          v-model:busy="isDirecting"
+          :mixed-count="previewDeckSize(room, false)"
+          :players="seatedPlayers"
+          :table-mode="tableMode"
+          :cards="room.aiCards"
+          :ai-director-only="Boolean(room.config.aiDirectorOnly)"
+          :scenario-brief="room.config.scenarioBrief"
+          :disabled="isProcessing || isActionLocked"
+          :save="onScenario"
+        />
+
+        <!-- Vùng thao tác 1/3 dưới, luôn trong tầm tay dù bảng Đạo Diễn dài -->
+        <div class="sticky bottom-0 z-10 -mx-4 mt-4 space-y-2.5 border-t border-white/10 bg-zinc-950/90 px-4 pt-3 backdrop-blur-md pb-[max(1rem,env(safe-area-inset-bottom))]">
           <ReactionOverlay :last-reaction="room.lastReaction" :disabled="!me" @send="onReaction" />
           <button
             v-if="firebaseRoom.canTakeover.value"
@@ -997,45 +1029,24 @@ onBeforeUnmount(() => {
           >
             👑 Chủ phòng vắng mặt — Giữ phòng giúp
           </button>
-          <div
-            v-if="isHost && room.config.tableType === 'deck'"
-            class="flex items-center justify-between gap-3 rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3"
+          <p
+            v-if="!isHost && room.aiCards.length"
+            class="rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3 text-center text-xs font-bold text-violet-100"
           >
-            <p class="text-xs font-semibold text-violet-100">
-              {{
-                room.aiCards.length
-                  ? `✨ ${room.aiCards.length} lá AI chế riêng sẽ ra đầu ván.`
-                  : '✨ Tùy chọn: kể chuyện của hội, AI chế thêm bài riêng.'
-              }}
-            </p>
-            <button
-              v-if="room.aiCards.length"
-              type="button"
-              class="min-h-12 shrink-0 rounded-xl border border-white/15 px-3 text-xs font-extrabold text-zinc-200 disabled:opacity-50"
-              :disabled="isProcessing || isActionLocked"
-              @click="onLobbyAiCards([])"
-            >
-              Bỏ
-            </button>
-            <button
-              v-else
-              type="button"
-              class="min-h-12 shrink-0 rounded-xl bg-violet-500 px-4 text-xs font-black text-white transition active:translate-y-0.5"
-              @click="isLobbyAiOpen = true"
-            >
-              AI chế bài
-            </button>
-          </div>
+            🎬 Kịch bản riêng {{ room.aiCards.length }} lá đã sẵn sàng. Ai cũng có phần!
+          </p>
           <button
             v-if="isHost"
             type="button"
             class="min-h-14 w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 text-base font-black text-zinc-950 shadow-lg transition active:translate-y-0.5 disabled:opacity-40"
-            :disabled="activePlayers.length < 2 || isProcessing"
+            :disabled="activePlayers.length < 2 || isProcessing || isDirecting"
             @click="onStartGame"
           >
             {{
               activePlayers.length < 2
                 ? 'Cần ít nhất 2 người để bắt đầu'
+                : isDirecting
+                  ? '🎬 Chờ AI viết xong...'
                 : isProcessing
                   ? 'Đang xào bài...'
                   : `🃏 Bắt đầu lật kèo (${activePlayers.length} người)`
@@ -1419,12 +1430,12 @@ onBeforeUnmount(() => {
 
       <AiPromptModal
         v-if="room && isHost && room.config.tableType === 'deck'"
-        :open="phase === 'lobby' ? isLobbyAiOpen : isHotAiOpen"
-        :purpose="phase === 'lobby' ? 'opening' : 'hot_card'"
+        v-model:open="isHotAiOpen"
+        purpose="hot_card"
         :vibe="room.config.vibe"
-        :player-names="seatedPlayers.map((p) => p.name)"
-        @update:open="(val: boolean) => (phase === 'lobby' ? (isLobbyAiOpen = val) : (isHotAiOpen = val))"
-        @accept="(cards: Card[]) => (phase === 'lobby' ? onLobbyAiCards(cards) : onHotCard(cards))"
+        :players="activePlayers"
+        :table-mode="tableMode"
+        @accept="onHotCard"
       />
 
       <UModal

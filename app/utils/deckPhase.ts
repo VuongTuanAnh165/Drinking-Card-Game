@@ -13,11 +13,11 @@ const PHASE_LABELS: Record<DeckPhaseKey, string> = {
   peak: 'Bùng nổ',
 }
 
-/** Mirrors the 20/50/30 quotas of buildPacedDeck so the bar colour matches the card heat. */
+/** Mirrors the 15/50/35 quotas of buildPacedDeck so the bar colour matches the card heat. */
 export function getDeckPhase(drawn: number, total: number): DeckPhase {
   if (total <= 0) return { key: 'warmup', label: PHASE_LABELS.warmup, ratio: 0 }
   const clamped = Math.min(Math.max(drawn, 0), total)
-  const warmupEnd = Math.round(total * 0.2)
+  const warmupEnd = Math.round(total * 0.15)
   const heatEnd = warmupEnd + Math.round(total * 0.5)
   const key: DeckPhaseKey = clamped <= warmupEnd ? 'warmup' : clamped <= heatEnd ? 'heat' : 'peak'
   return { key, label: PHASE_LABELS[key], ratio: clamped / total }

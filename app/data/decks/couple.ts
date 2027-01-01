@@ -19,9 +19,9 @@ export const COUPLE_CARDS: Card[] = [
     type: 'truth',
     vibe: 'couple',
     intensity: 1,
-    title: 'Món ăn ghi điểm',
+    title: 'Hiểu Sai Lúc Mới Quen',
     content:
-      'Nếu tối nay {randomPlayer} tự tay nấu một món cho bạn, {player} muốn ăn món gì nhất và vì sao?',
+      'Hồi mới biết nhau, {player} từng đánh giá sai hoàn toàn điểm nào ở {randomPlayer} mà sau này tiếp xúc gần mới ngỡ ngàng?',
     penaltyWeight: 1,
   },
   {
@@ -59,9 +59,9 @@ export const COUPLE_CARDS: Card[] = [
     type: 'truth',
     vibe: 'couple',
     intensity: 1,
-    title: 'Chuyến đi mơ ước',
+    title: 'Câu Hỏi Tò Mò Kìm Nén',
     content:
-      'Nếu cuối tuần này được trốn việc đi chơi xa 2 ngày với {randomPlayer}, {player} sẽ chọn lên núi hay xuống biển?',
+      'Có câu hỏi nào về chuyện tình cảm hoặc quá khứ của {randomPlayer} mà {player} từng tò mò muốn hỏi nhưng lại sợ hỏi ra hơi vô duyên không?',
     penaltyWeight: 1,
   },
   {
@@ -282,6 +282,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} và {randomPlayer} khoác tay nhau nhấp một ngụm đồ uống như tiệc giao bôi phiên bản dễ thương.',
     penaltyWeight: 1,
+    inPersonOnly: true,
   },
   {
     id: 'couple-028',
@@ -293,6 +294,7 @@ export const COUPLE_CARDS: Card[] = [
       '{player} rủ {randomPlayer} chụp ngay một tấm ảnh selfie tạo dáng ăn ý nhất trong 10 giây.',
     penaltyWeight: 1,
     timerSeconds: 10,
+    inPersonOnly: true,
   },
   {
     id: 'couple-029',
@@ -310,9 +312,9 @@ export const COUPLE_CARDS: Card[] = [
     type: 'dare',
     vibe: 'couple',
     intensity: 1,
-    title: 'Đoán món khoái khẩu',
+    title: 'Đoán Điểm Dễ Dỗi Ngầm',
     content:
-      '{player} đoán xem lúc mệt mỏi {randomPlayer} thích uống hay ăn món gì nhất. Đoán đúng được miễn, sai nhận phạt!',
+      '{player} đoán chính xác 1 tình huống nhỏ nhặt dễ làm {randomPlayer} dỗi hoặc ghen ngầm nhất. Đoán đúng được miễn, sai nhận phạt!',
     penaltyWeight: 1,
   },
   {
@@ -346,6 +348,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} chủ động nắm lấy tay {randomPlayer} thật tự nhiên và giữ nguyên cho đến hết lượt tiếp theo.',
     penaltyWeight: 1,
+    inPersonOnly: true,
   },
   {
     id: 'couple-034',
@@ -387,6 +390,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} nhẹ nhàng chỉnh lại mái tóc hoặc cổ áo cho {randomPlayer} như cảnh phim lãng mạn, giữ nét mặt nghiêm túc.',
     penaltyWeight: 2,
+    inPersonOnly: true,
   },
   {
     id: 'couple-038',
@@ -398,6 +402,7 @@ export const COUPLE_CARDS: Card[] = [
       '{player} tựa đầu lên vai {randomPlayer} trong 15 giây và kể một chuyện nhỏ khiến bạn thấy vui hôm nay.',
     penaltyWeight: 1,
     timerSeconds: 15,
+    inPersonOnly: true,
   },
   {
     id: 'couple-039',
@@ -420,6 +425,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} đổi chỗ để ngồi sát cạnh {randomPlayer} trong 3 lượt kế tiếp — nếu đã ngồi cạnh thì xích lại gần thêm chút nữa!',
     penaltyWeight: 1,
+    inPersonOnly: true,
   },
   {
     id: 'couple-041',
@@ -441,6 +447,7 @@ export const COUPLE_CARDS: Card[] = [
       '{player} và {randomPlayer} sáng tạo ngay một kiểu chạm tay bí mật chỉ hai người biết và thực hiện ăn ý trong một lần thử.',
     penaltyWeight: 1,
     requiresVote: true,
+    inPersonOnly: true,
   },
   {
     id: 'couple-043',
@@ -452,6 +459,7 @@ export const COUPLE_CARDS: Card[] = [
       '{player} ghé sát thì thầm vào tai {randomPlayer} một câu khen hoặc mong muốn nhỏ khiến người ấy phải đỏ mặt.',
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
   },
   {
     id: 'couple-044',
@@ -463,6 +471,7 @@ export const COUPLE_CARDS: Card[] = [
       '{player} trao cho {randomPlayer} một cái ôm thật ấm trong 15 giây không vội buông, để nhịp tim tự nói chuyện.',
     penaltyWeight: 2,
     timerSeconds: 15,
+    inPersonOnly: true,
   },
   {
     id: 'couple-045',
@@ -473,6 +482,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} nâng nhẹ bàn tay {randomPlayer} và đặt một nụ hôn lịch thiệp lên mu bàn tay kèm một ánh nhìn trìu mến.',
     penaltyWeight: 3,
+    inPersonOnly: true,
   },
   {
     id: 'couple-046',
@@ -494,6 +504,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} đặt một nụ hôn nhẹ lên má hoặc trán {randomPlayer} nếu cả hai đồng ý; nếu ngại thì cả hai cùng chịu phạt!',
     penaltyWeight: 3,
+    inPersonOnly: true,
   },
   {
     id: 'couple-048',
@@ -514,6 +525,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} gõ vào ghi chú của {randomPlayer} một lời hứa nhỏ sẽ làm cho người ấy trong tuần này kèm chữ ký tên mình.',
     penaltyWeight: 2,
+    inPersonOnly: true,
   },
   {
     id: 'couple-050',
@@ -525,6 +537,7 @@ export const COUPLE_CARDS: Card[] = [
       '{player} áp nhẹ tai vào vai hoặc ngực {randomPlayer} trong 10 giây để lắng nghe nhịp tim của người ấy lúc này.',
     penaltyWeight: 2,
     timerSeconds: 10,
+    inPersonOnly: true,
   },
 
   // =========================================================================
@@ -559,7 +572,7 @@ export const COUPLE_CARDS: Card[] = [
     intensity: 1,
     title: 'Đảo Chiều Nhịp Đập',
     content:
-      'Chiều vòng chơi lập tức đảo ngược! Với bàn 2 người, nhịp lật thẻ đổi chiều khiến {nextPlayer} sẵn sàng đón lượt kế tiếp.',
+      'Chiều vòng chơi lập tức đảo ngược! Ai vừa xong lượt trước {player} tưởng được nghỉ thì chuẩn bị đón kèo tiếp theo nhé.',
     penaltyWeight: 1,
     functionEffect: 'reverse',
   },
@@ -645,6 +658,7 @@ export const COUPLE_CARDS: Card[] = [
       'Trong 3 lượt tới, mỗi người phải chạm nhẹ tay với {randomPlayer} hoặc người ngồi cạnh bằng một tay — buông giữa chừng chịu phạt!',
     penaltyWeight: 2,
     durationTurns: 3,
+    inPersonOnly: true,
   },
   {
     id: 'couple-061',
@@ -711,6 +725,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       'Cả bàn cùng ghép nửa trái tim bằng tay với người bên cạnh hoặc {randomPlayer}. Ai phản ứng chậm hoặc tạo hình lỗi chịu phạt!',
     penaltyWeight: 1,
+    inPersonOnly: true,
   },
   {
     id: 'couple-067',
@@ -731,6 +746,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       'Cả bàn cùng đặt tay chồng lên nhau, nhắm mắt 5 giây nghĩ về một điều tốt đẹp sắp tới — ai mở mắt sớm nhất chịu phạt!',
     penaltyWeight: 2,
+    inPersonOnly: true,
   },
 
   // =========================================================================
@@ -775,6 +791,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} và {randomPlayer} đặt tay lên cổ tay nhau đoán xem nhịp tim ai đang đập nhanh hơn. Ai đoán sai nhận phạt ngay!',
     penaltyWeight: 2,
+    inPersonOnly: true,
   },
   {
     id: 'couple-073',
@@ -795,6 +812,7 @@ export const COUPLE_CARDS: Card[] = [
     content:
       '{player} và {randomPlayer} đối diện cách nhau chỉ một gang tay trong 15 giây — ai lùi lại hoặc quay mặt đi trước tính thua!',
     penaltyWeight: 3,
+    inPersonOnly: true,
   },
 
   // =========================================================================
@@ -805,9 +823,9 @@ export const COUPLE_CARDS: Card[] = [
     type: 'time_bomb',
     vibe: 'couple',
     intensity: 1,
-    title: 'Bom Kể Tên Món Quà',
+    title: 'Bom Câu Nói Mềm Lòng',
     content:
-      'Chuyền tay nhau kể những món quà nhỏ dễ thương có thể tặng nhau dịp bình thường — bom nổ ở lượt ai, người đó chịu phạt!',
+      'Xoay vòng đọc nhanh 1 câu nói hoặc hành động làm đối phương dễ xiêu lòng hết giận ngay lập tức — bom nổ ở lượt ai người đó chịu phạt!',
     penaltyWeight: 1,
     timerSeconds: 18,
   },
@@ -865,5 +883,111 @@ export const COUPLE_CARDS: Card[] = [
       'Liên tục nói những câu ngọt ngào hoặc lời nhắn nhủ chân thành gửi nửa kia, không lặp ý — bom kêu trên tay ai người đó chịu phạt!',
     penaltyWeight: 3,
     timerSeconds: 20,
+  },
+
+  // Lá chơi được qua camera: giữ bàn online đủ ván 40 lá ở mọi bộ lọc
+  {
+    id: 'couple-081',
+    type: 'group',
+    vibe: 'couple',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Ai Xin Lỗi Trước',
+    content:
+      'Đếm 1-2-3, tất cả cùng hô tên người hay xin lỗi trước sau mỗi lần dỗi. Hô lệch nhau thì cùng chịu phạt, trùng nhau thì được miễn!',
+  },
+  {
+    id: 'couple-082',
+    type: 'group',
+    vibe: 'couple',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Ngón Tay Đếm Lần Dỗi',
+    content:
+      'Đếm 1-2-3 cùng giơ số ngón tay ứng với số lần hai bạn dỗi nhau tháng này. Ai giơ ít hơn là người vô tư quá mức, chịu phạt; bằng nhau thì miễn!',
+  },
+  {
+    id: 'couple-083',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 1,
+    penaltyWeight: 1,
+    requiresVote: true,
+    title: 'Ảnh Nền Nói Gì',
+    content:
+      '{player} giơ ảnh nền điện thoại lên và giải thích vì sao đang để (hoặc chưa để) ảnh {randomPlayer}. Lý do không thuyết phục thì chịu phạt!',
+  },
+  {
+    id: 'couple-084',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 2,
+    penaltyWeight: 2,
+    timerSeconds: 30,
+    title: 'Bức Ảnh Chụp Lén',
+    content:
+      '{player} có 30 giây tìm trong máy 1 tấm ảnh chụp {randomPlayer} lúc không để ý rồi giơ lên khoe. Tìm không ra thì chịu phạt!',
+  },
+  {
+    id: 'couple-085',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 2,
+    penaltyWeight: 2,
+    requiresVote: true,
+    title: 'Phiên Bản Lúc Dỗi',
+    content:
+      '{player} diễn lại đúng nét mặt và câu cửa miệng của {randomPlayer} lúc đang dỗi. Diễn không giống thì chịu phạt!',
+  },
+  {
+    id: 'couple-086',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Lời Hứa Có Ngày Giờ',
+    content:
+      '{player} hứa với {randomPlayer} 1 việc cụ thể, có ngày giờ rõ ràng, rồi đặt nhắc lịch trong điện thoại ngay. Hứa chung chung thì chịu phạt!',
+  },
+  {
+    id: 'couple-087',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 3,
+    penaltyWeight: 3,
+    requiresVote: true,
+    title: 'Ba Câu Từ Đáy Lòng',
+    content:
+      '{player} nói với {randomPlayer} đúng 3 câu: một điều nhớ mãi, một điều thấy tiếc, một điều đang mong. Thiếu câu nào thì chịu phạt!',
+  },
+  {
+    id: 'couple-088',
+    type: 'duel',
+    vibe: 'couple',
+    intensity: 1,
+    penaltyWeight: 1,
+    title: 'Ai Nhớ Lần Đầu Kỹ Hơn',
+    content:
+      '{player} và {randomPlayer} thay phiên đố nhau về lần đầu gặp: ngày nào, ở đâu, mặc áo gì. Ai trả lời sai trước thì chịu phạt!',
+  },
+  {
+    id: 'couple-089',
+    type: 'duel',
+    vibe: 'couple',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Đọc Ý Trong Đầu',
+    content:
+      '{player} nghĩ 1 điều đang muốn {randomPlayer} làm cho mình, {randomPlayer} có 3 lần đoán. Trúng thì {player} chịu phạt, trật cả 3 thì {randomPlayer} chịu phạt!',
+  },
+  {
+    id: 'couple-090',
+    type: 'duel',
+    vibe: 'couple',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Câu Hỏi Để Dành',
+    content:
+      '{player} và {randomPlayer} lần lượt hỏi nhau những câu mình để dành bấy lâu. Ai né trả lời trước thì chịu phạt!',
   },
 ]

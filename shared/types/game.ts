@@ -19,6 +19,17 @@ export type KingsCupAction =
   | 'question_master'
   | 'king_cup'
 
+export const PERSONA_PRESETS = [
+  '💔 Mới chia tay',
+  '💘 Đang mập mờ',
+  '❤️ Đã có chủ',
+  '💸 Cháy túi',
+  '😈 Mỏ hỗn cà khịa',
+  '🍺 Cao thủ không say',
+  '🤫 Đang giấu bí mật',
+  '💼 Nạn nhân deadline',
+] as const
+
 export interface KingsCupRuleConfig {
   rank: CardRank
   title: string
@@ -39,6 +50,10 @@ export interface Card {
   durationTurns?: number
   functionEffect?: FunctionEffect
   isAiGenerated?: boolean
+  /** Minimum table size needed for the card mechanic (e.g. 3 for crowd votes or reverse). */
+  minPlayers?: number
+  /** True when the challenge requires physical contact or sharing one physical room/device. */
+  inPersonOnly?: boolean
   suit?: CardSuit
   rank?: CardRank
   kingsCupAction?: KingsCupAction
@@ -76,6 +91,10 @@ export interface Player {
   gender?: 'male' | 'female' | 'other'
   isNonAlcohol: boolean
   customPenaltyText?: string
+  /** Quick mood/relationship chips chosen on entry for the AI Scenario Director. */
+  personaTags?: string[]
+  /** Private intel or confession submitted for the AI Director (hidden from other players in lobby). */
+  secretNote?: string
   status: 'active' | 'paused' | 'quit'
   isOnline: boolean
   joinedAt: number
@@ -134,6 +153,8 @@ export interface GameRoom {
     kingsCupCustomRules?: Partial<Record<CardRank, Pick<KingsCupRuleConfig, 'title' | 'content'>>>
     useCustomDeckOnly?: boolean
     enableVideoCall?: boolean
+    scenarioBrief?: string
+    aiDirectorOnly?: boolean
   }
   callProvider?: CallProvider
   callFallbackReason?: string | null

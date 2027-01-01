@@ -638,7 +638,8 @@ onBeforeUnmount(() => {
         v-model:open="isHotAiOpen"
         purpose="hot_card"
         :vibe="game.config.vibe"
-        :player-names="gameStore.activePlayers.map((p) => p.name)"
+        :players="gameStore.activePlayers"
+        table-mode="local"
         @accept="onHotCard"
       />
 

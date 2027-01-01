@@ -12,10 +12,12 @@ import type {
   VibeLevel,
   VoteSession,
 } from '~~/shared/types/game'
-import { buildKingsCupDeck, getDeckForConfig } from '~/data/decks'
+import { buildKingsCupDeck, getDeckForConfig, isCardCompatibleWithContext } from '~/data/decks'
 import { createId } from '~/utils/createId'
 import {
   buildPacedDeck,
+  buildScenarioArcDeck,
+  interleaveAiIntoPacedDeck,
   mulberry32,
   resolveCardVariables,
   seededShuffle,
@@ -31,6 +33,9 @@ export interface LocalGameConfig {
   useCustomDeckOnly?: boolean
   customDeckId?: string
   turnInterstitialEnabled?: boolean
+  enableVideoCall?: boolean
+  scenarioBrief?: string
+  aiDirectorOnly?: boolean
 }
 
 export interface GameState {
@@ -80,11 +85,16 @@ export interface EndGameAward {
 }
 
 export function createPlayerEntity(
-  input: Pick<Player, 'name' | 'avatar' | 'gender' | 'isNonAlcohol' | 'customPenaltyText'> & {
+  input: Pick<
+    Player,
+    'name' | 'avatar' | 'gender' | 'isNonAlcohol' | 'customPenaltyText' | 'personaTags' | 'secretNote'
+  > & {
     id?: string
   },
   joinedAt = Date.now(),
 ): Player {
+  const cleanTags = input.personaTags?.map((t) => t.trim()).filter((t) => t.length > 0).slice(0, 3)
+  const cleanSecret = input.secretNote?.trim() || undefined
   return {
     id: input.id ?? createId(),
     name: input.name.trim(),
@@ -92,6 +102,8 @@ export function createPlayerEntity(
     gender: input.gender,
     isNonAlcohol: input.isNonAlcohol,
     customPenaltyText: input.customPenaltyText?.trim() || undefined,
+    ...(cleanTags && cleanTags.length > 0 ? { personaTags: cleanTags } : {}),
+    ...(cleanSecret ? { secretNote: cleanSecret } : {}),
     status: 'active',
     isOnline: true,
     joinedAt,
@@ -152,6 +164,10 @@ export interface CreateInitialGameParams {
   excludedCardIds?: readonly string[]
   customCards?: readonly Card[]
   aiCards?: readonly Card[]
+  /** Explicit seat count when reconstructing multiplayer state before playersMap is hydrated. */
+  playerCount?: number
+  /** True when players are on separate screens remotely (filters out physical-touch/pass-device cards). */
+  isRemote?: boolean
 }
 
 export function createInitialGameState(params: CreateInitialGameParams): GameState {
@@ -166,43 +182,50 @@ export function createInitialGameState(params: CreateInitialGameParams): GameSta
     playerOrder.push(player.id)
   }
 
+  const effectivePlayerCount = params.playerCount ?? params.players.length
+  const effectiveIsRemote = params.isRemote ?? Boolean(params.config.enableVideoCall)
+  const deckContext = {
+    ...(effectivePlayerCount > 0 ? { playerCount: effectivePlayerCount } : {}),
+    ...(effectiveIsRemote ? { isRemote: true } : {}),
+  }
+
   let deck: Card[] = []
   if (params.config.tableType === 'kings_cup') {
     const rawKingsCup = buildKingsCupDeck(params.config.kingsCupCustomRules)
     deck = seededShuffle(rawKingsCup, mulberry32(params.deckSeed))
   } else {
-    const staticPool = params.config.useCustomDeckOnly
-      ? []
-      : getDeckForConfig(params.config.vibe, params.config.deckFilter)
-    const customPool = params.customCards ? [...params.customCards] : []
-    const aiPool = params.aiCards ? [...params.aiCards] : []
+    const aiPool = (params.aiCards ? [...params.aiCards] : []).filter((c) =>
+      isCardCompatibleWithContext(c, deckContext),
+    )
+    // The offline AI fallback picks static cards, so the same id may also sit in the other pools
+    const aiIds = new Set(aiPool.map((c) => c.id))
+    const customPool = (params.customCards ? [...params.customCards] : []).filter(
+      (c) => !aiIds.has(c.id) && isCardCompatibleWithContext(c, deckContext),
+    )
 
-    if (params.config.useCustomDeckOnly && customPool.length > 0) {
+    if (params.config.aiDirectorOnly && aiPool.length > 0) {
+      deck = buildScenarioArcDeck(aiPool, params.deckSeed).slice(0, params.config.deckSize)
+    } else if (params.config.useCustomDeckOnly && customPool.length > 0) {
       deck = seededShuffle([...customPool, ...aiPool], mulberry32(params.deckSeed)).slice(
         0,
         params.config.deckSize,
       )
     } else {
-      const combinedPool = [...aiPool, ...customPool, ...staticPool]
+      const staticPool = params.config.useCustomDeckOnly
+        ? []
+        : getDeckForConfig(params.config.vibe, params.config.deckFilter, deckContext).filter((c) => !aiIds.has(c.id))
+      const nonAiPool = [...customPool, ...staticPool]
       const paced = buildPacedDeck(
-        combinedPool,
+        nonAiPool,
         params.deckSeed,
-        params.config.deckSize,
+        // Pace only the seats AI cards leave free, so the filler still climbs to intensity 3
+        Math.max(0, params.config.deckSize - aiPool.length),
         params.excludedCardIds ?? [],
       )
-      // Ensure freshly generated AI opening cards appear near the start without breaking pacing order
-      if (aiPool.length > 0) {
-        const aiIds = new Set(aiPool.map((c) => c.id))
-        const pickedIds = new Set(paced.map((c) => c.id))
-        const missingAi = aiPool.filter((c) => !pickedIds.has(c.id))
-        const keptNonAi = paced.filter((c) => !aiIds.has(c.id))
-        deck = [...aiPool.filter((c) => pickedIds.has(c.id)), ...missingAi, ...keptNonAi].slice(
-          0,
-          params.config.deckSize,
-        )
-      } else {
-        deck = paced
-      }
+      deck =
+        aiPool.length > 0
+          ? interleaveAiIntoPacedDeck(paced, aiPool, params.config.deckSize, params.deckSeed)
+          : paced
     }
   }
 
@@ -250,24 +273,20 @@ export function resolveCurrentCard(state: GameState): ResolvedCardView | null {
 
   const varIndex = isHotCard ? state.currentCardIndex + 10000 : state.currentCardIndex
 
+  // Resolved together so {randomPlayer} is the same person in the title and the content
+  const [resolvedTitle = '', ...content] = resolveCardVariables(
+    `${card.title}\n${card.content}`,
+    currentPlayer,
+    activePlayers,
+    nextPlayer,
+    state.deckSeed,
+    varIndex,
+  ).split('\n')
+
   return {
     card,
-    resolvedTitle: resolveCardVariables(
-      card.title,
-      currentPlayer,
-      activePlayers,
-      nextPlayer,
-      state.deckSeed,
-      varIndex,
-    ),
-    resolvedContent: resolveCardVariables(
-      card.content,
-      currentPlayer,
-      activePlayers,
-      nextPlayer,
-      state.deckSeed,
-      varIndex,
-    ),
+    resolvedTitle,
+    resolvedContent: content.join('\n'),
     isHotCard,
   }
 }

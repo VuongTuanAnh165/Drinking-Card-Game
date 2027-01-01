@@ -38,7 +38,7 @@ function shuffleTierFreshFirst(
 }
 
 /**
- * Builds a deterministically paced deck (20% Lv1, 50% Lv2, 30% Lv3).
+ * Builds a deterministically paced deck (15% Lv1, 50% Lv2, 35% Lv3).
  * Within each intensity tier, unplayed ("fresh") cards always appear before played ("seen") cards.
  * If any tier has fewer cards than its quota, remaining slots are safely backfilled from other tiers'
  * overflow (still prioritizing fresh cards) so no capacity is wasted.
@@ -46,7 +46,7 @@ function shuffleTierFreshFirst(
 export function buildPacedDeck(
   cards: readonly Card[],
   seed: number,
-  deckSize: 25 | 40 | 60 = 40,
+  deckSize = 40,
   excludedIds: readonly string[] = [],
 ): Card[] {
   if (cards.length === 0) return []
@@ -70,7 +70,7 @@ export function buildPacedDeck(
     rand,
   )
 
-  const quota1 = Math.round(deckSize * 0.2)
+  const quota1 = Math.round(deckSize * 0.15)
   const quota2 = Math.round(deckSize * 0.5)
   const quota3 = deckSize - quota1 - quota2
 
@@ -105,6 +105,76 @@ export function buildPacedDeck(
 }
 
 /**
+ * Preserves the 3-Act dramatic progression (`intensity: 1 -> 2 -> 3`) of an AI Director deck,
+ * shuffling cards deterministically within each act so every synced device deals identical turns
+ * while `global_rule` cards in Act 1 lead off early to set the trap for the room.
+ */
+export function buildScenarioArcDeck(aiCards: readonly Card[], seed: number): Card[] {
+  if (aiCards.length === 0) return []
+  const rand = mulberry32(seed)
+  const act1Rules = seededShuffle(
+    aiCards.filter((c) => c.intensity === 1 && c.type === 'global_rule'),
+    rand,
+  )
+  const act1Rest = seededShuffle(
+    aiCards.filter((c) => c.intensity === 1 && c.type !== 'global_rule'),
+    rand,
+  )
+  const act2 = seededShuffle(
+    aiCards.filter((c) => c.intensity === 2),
+    rand,
+  )
+  const act3 = seededShuffle(
+    aiCards.filter((c) => c.intensity === 3),
+    rand,
+  )
+
+  // Put at most one opening icebreaker before the first global rule trap so Turn 1 hooks immediately
+  const act1: Card[] =
+    act1Rest.length > 0 && act1Rules.length > 0
+      ? [act1Rest[0]!, ...act1Rules, ...act1Rest.slice(1)]
+      : [...act1Rules, ...act1Rest]
+
+  return [...act1, ...act2, ...act3]
+}
+
+/**
+ * Evenly distributes AI cards across a paced deck (within matching intensity zones) so drama hits
+ * keep firing throughout Act 1, Act 2, and Act 3 instead of exhausting all AI cards in the first 10 turns.
+ */
+export function interleaveAiIntoPacedDeck(
+  nonAiPaced: readonly Card[],
+  aiCards: readonly Card[],
+  deckSize: number,
+  seed: number,
+): Card[] {
+  if (aiCards.length === 0) return nonAiPaced.slice(0, deckSize)
+  const aiOrdered = buildScenarioArcDeck(aiCards, seed)
+  const fillerNeeded = Math.max(0, deckSize - aiOrdered.length)
+  const filler = nonAiPaced.slice(0, fillerNeeded)
+  if (filler.length === 0) return aiOrdered.slice(0, deckSize)
+
+  const total = aiOrdered.length + filler.length
+  const result: Card[] = []
+  let aiIdx = 0
+  let fillerIdx = 0
+
+  for (let pos = 0; pos < total; pos++) {
+    // Spread AI cards evenly across positions 0..total-1, slightly front-biased so Turn 1 is always personalized
+    const targetAiPlaced = Math.floor(((pos + 1) * aiOrdered.length) / total)
+    if (aiIdx < aiOrdered.length && (aiIdx <= targetAiPlaced || fillerIdx >= filler.length)) {
+      result.push(aiOrdered[aiIdx]!)
+      aiIdx++
+    } else if (fillerIdx < filler.length) {
+      result.push(filler[fillerIdx]!)
+      fillerIdx++
+    }
+  }
+  // Stable sort: keeps the even AI spread inside each act while the heat never drops back
+  return result.sort((a, b) => a.intensity - b.intensity).slice(0, deckSize)
+}
+
+/**
  * Deterministically resolves dynamic player placeholders in card text across all devices.
  */
 export function resolveCardVariables(
@@ -117,7 +187,9 @@ export function resolveCardVariables(
 ): string {
   const rand = mulberry32(seed + cardIndex * 997)
   const others = activePlayers.filter((player) => player.id !== currentPlayer.id)
-  const randomPool = others.length > 0 ? others : [currentPlayer]
+  // A card naming both {nextPlayer} and {randomPlayer} needs two different people whenever the table has them
+  const distinct = template.includes('{nextPlayer}') ? others.filter((player) => player.id !== nextPlayer.id) : others
+  const randomPool = distinct.length > 0 ? distinct : others.length > 0 ? others : [currentPlayer]
   const randomPlayer = randomPool[Math.floor(rand() * randomPool.length)] ?? currentPlayer
 
   const targetOppositeGender =

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { getDeckPhase, getStackLayers, vary } from '~/utils/deckPhase'
 
 describe('getDeckPhase', () => {
-  it('follows the 20/50/30 pacing split for a 40-card deck', () => {
+  it('follows the 15/50/35 pacing split for a 40-card deck', () => {
     expect(getDeckPhase(1, 40).key).toBe('warmup')
-    expect(getDeckPhase(8, 40).key).toBe('warmup')
-    expect(getDeckPhase(9, 40).key).toBe('heat')
-    expect(getDeckPhase(28, 40).key).toBe('heat')
-    expect(getDeckPhase(29, 40).key).toBe('peak')
+    expect(getDeckPhase(6, 40).key).toBe('warmup')
+    expect(getDeckPhase(7, 40).key).toBe('heat')
+    expect(getDeckPhase(26, 40).key).toBe('heat')
+    expect(getDeckPhase(27, 40).key).toBe('peak')
     expect(getDeckPhase(40, 40)).toEqual({ key: 'peak', label: 'Bùng nổ', ratio: 1 })
   })
 

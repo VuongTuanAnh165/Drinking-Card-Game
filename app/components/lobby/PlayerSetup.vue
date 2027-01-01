@@ -50,7 +50,7 @@
           type="text"
           maxlength="24"
           placeholder="Nhập tên người chơi..."
-          class="min-h-12 flex-1 rounded-xl border border-white/15 bg-black/40 px-3.5 text-sm font-semibold text-white outline-none focus:border-cyan-400"
+          class="min-h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-3.5 text-sm font-semibold text-white outline-none focus:border-cyan-400"
           @keydown.enter.prevent="addDraftPlayer"
         />
 
@@ -158,42 +158,66 @@
         <div
           v-for="(player, idx) in players"
           :key="player.id"
-          class="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-zinc-900/75 px-3 py-2"
+          class="rounded-2xl border border-white/10 bg-zinc-900/75 px-3 py-2"
+          :class="{ 'sm:col-span-2': editingId === player.id }"
         >
-          <div class="flex min-w-0 items-center gap-2.5">
-            <span class="text-xl">{{ player.avatar }}</span>
-            <div class="min-w-0">
-              <p class="truncate text-sm font-bold text-white">
-                {{ idx + 1 }}. {{ player.name }}
-              </p>
-              <p class="truncate text-[11px] text-zinc-400">
-                <span v-if="player.isNonAlcohol" class="font-semibold text-emerald-300">
-                  🥤 {{ player.customPenaltyText || 'Không uống cồn' }}
-                </span>
-                <span v-else>🍻 Chơi theo luật bàn</span>
-              </p>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span class="text-xl">{{ player.avatar }}</span>
+              <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-white">
+                  {{ idx + 1 }}. {{ player.name }}
+                </p>
+                <p class="truncate text-[11px] text-zinc-400">
+                  <span v-if="player.isNonAlcohol" class="font-semibold text-emerald-300">
+                    🥤 {{ player.customPenaltyText || 'Không uống cồn' }}
+                  </span>
+                  <span v-else>🍻 Chơi theo luật bàn</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="min-h-12 min-w-12 rounded-xl border text-base transition"
+                :class="player.personaTags?.length || player.secretNote ? 'border-violet-400/60 bg-violet-500/20' : 'border-white/10 bg-white/5'"
+                :aria-label="`Tâm trạng và drama của ${player.name}`"
+                :aria-expanded="editingId === player.id"
+                @click="editingId = editingId === player.id ? '' : player.id"
+              >
+                🎭
+              </button>
+              <button
+                type="button"
+                class="min-h-12 min-w-12 rounded-xl border border-white/10 bg-white/5 text-xs font-bold transition"
+                :class="player.isNonAlcohol ? 'border-emerald-400/50 text-emerald-300' : 'text-zinc-300'"
+                :title="'Bật/Tắt chế độ không uống cồn'"
+                @click="patchPlayer(idx, { isNonAlcohol: !player.isNonAlcohol })"
+              >
+                {{ player.isNonAlcohol ? '🥤' : '🍻' }}
+              </button>
+              <button
+                type="button"
+                class="min-h-12 min-w-12 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-rose-300 hover:bg-rose-500/20"
+                aria-label="Xóa người chơi"
+                @click="removePlayer(idx)"
+              >
+                ✕
+              </button>
             </div>
           </div>
-
-          <div class="flex items-center gap-1">
-            <button
-              type="button"
-              class="min-h-12 min-w-12 rounded-xl border border-white/10 bg-white/5 text-xs font-bold transition"
-              :class="player.isNonAlcohol ? 'border-emerald-400/50 text-emerald-300' : 'text-zinc-300'"
-              :title="'Bật/Tắt chế độ không uống cồn'"
-              @click="togglePlayerAlcohol(idx)"
-            >
-              {{ player.isNonAlcohol ? '🥤' : '🍻' }}
-            </button>
-            <button
-              type="button"
-              class="min-h-12 min-w-12 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-rose-300 hover:bg-rose-500/20"
-              aria-label="Xóa người chơi"
-              @click="removePlayer(idx)"
-            >
-              ✕
-            </button>
-          </div>
+          <PersonaFields
+            v-if="editingId === player.id"
+            class="mt-2 border-t border-white/10 pt-3 pb-1"
+            :tags="player.personaTags ?? []"
+            :note="player.secretNote ?? ''"
+            :note-label="`🤫 Drama về ${player.name} cho AI Đạo Diễn (tùy chọn)`"
+            note-placeholder="VD: Mới chia tay 3 ngày mà cứ giả vờ ổn..."
+            note-hint="Chỉ dùng khi bấm AI Đạo Diễn. Đừng ghi chuyện thật sự riêng tư."
+            @update:tags="(personaTags) => patchPlayer(idx, { personaTags })"
+            @update:note="(secretNote) => patchPlayer(idx, { secretNote })"
+          />
         </div>
       </div>
     </div>
@@ -202,6 +226,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import PersonaFields from '~/components/lobby/PersonaFields.vue'
 import { createPlayerEntity } from '~/composables/useGameEngine'
 import { QUICK_NON_ALCOHOL_OPTIONS } from '~/data/penalties'
 import { useUserLocalStore } from '~/stores/userLocalStore'
@@ -233,6 +258,8 @@ const draftNonAlcohol = ref(false)
 const draftCustomPenalty = ref('')
 const showSaveGroupInput = ref(false)
 const groupNameInput = ref('')
+/** Player whose mood/drama editor is open. */
+const editingId = ref('')
 
 function syncEmit(next: Player[]) {
   players.value = next
@@ -270,15 +297,8 @@ function removePlayer(idx: number) {
   syncEmit(copy)
 }
 
-function togglePlayerAlcohol(idx: number) {
-  const copy = [...players.value]
-  const target = copy[idx]
-  if (!target) return
-  copy[idx] = {
-    ...target,
-    isNonAlcohol: !target.isNonAlcohol,
-  }
-  syncEmit(copy)
+function patchPlayer(idx: number, patch: Partial<Player>) {
+  syncEmit(players.value.map((p, i) => (i === idx ? { ...p, ...patch } : p)))
 }
 
 function saveCurrentGroup() {
@@ -291,6 +311,7 @@ function saveCurrentGroup() {
       gender: p.gender,
       isNonAlcohol: p.isNonAlcohol,
       customPenaltyText: p.customPenaltyText,
+      personaTags: p.personaTags,
     })),
   )
   groupNameInput.value = ''
@@ -308,6 +329,7 @@ function loadGroup(groupId: string) {
         gender: p.gender,
         isNonAlcohol: p.isNonAlcohol,
         customPenaltyText: p.customPenaltyText,
+        personaTags: p.personaTags,
       },
       Date.now() + idx,
     ),

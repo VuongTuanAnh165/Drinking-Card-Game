@@ -187,6 +187,7 @@ export const SPICY_18_CARDS: Card[] = [
     title: 'Bí Mật Ánh Nhìn',
     content:
       'Trong bàn tiệc hôm nay, nếu buộc phải chọn một người có ánh mắt cuốn hút nhất, {player} sẽ nhìn thẳng về phía ai?',
+    minPlayers: 3,
   },
   {
     id: 'spicy-019',
@@ -297,6 +298,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 1,
     penaltyWeight: 1,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Lời Khen Sát Tai',
     content:
       '{player} ghé sát tai {randomPlayer} và thì thầm một lời khen thật lòng về mùi hương, giọng nói hoặc phong thái tối nay của họ.',
@@ -308,6 +310,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 1,
     penaltyWeight: 1,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Đo Nhịp Tim Tại Chỗ',
     content:
       '{player} đặt nhẹ bàn tay lên cổ tay {oppositeGender} (hoặc {nextPlayer} nếu cùng giới) trong 10 giây để cảm nhận nhịp tim lúc này.',
@@ -319,6 +322,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 1,
     penaltyWeight: 1,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Bức Ảnh Hẹn Hò Giả',
     content:
       '{player} và {randomPlayer} chụp chung một tấm selfie thật tình cảm như đang hẹn hò (tựa vai hoặc chạm nhẹ má nhau) trong 5 giây.',
@@ -345,6 +349,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Nụ Hôn Mu Bàn Tay',
     content:
       '{player} lịch lãm nắm nhẹ tay {oppositeGender} (hoặc {nextPlayer}), nâng lên và đặt một nụ hôn thật khẽ lên mu bàn tay đối phương.',
@@ -356,6 +361,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Thì Thầm Bí Mật Đỏ Mặt',
     content:
       '{player} ghé sát tai {nextPlayer} thì thầm một câu thả thính táo bạo do tự nghĩ sao cho người nghe phải đỏ mặt hoặc bật cười.',
@@ -367,6 +373,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Khoảng Cách Một Gang Tay',
     content:
       '{player} và {randomPlayer} ngồi sát lại với nhau, giữ khoảng cách khuôn mặt chỉ còn đúng một gang tay và trò chuyện bình thản trong 20 giây.',
@@ -378,6 +385,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Vuốt Tóc Dịu Dàng',
     content:
       '{player} nhẹ nhàng vén tóc (hoặc vuốt nhẹ mái tóc) cho {oppositeGender} kèm ánh nhìn chăm chú và một câu khen cực ngọt.',
@@ -389,6 +397,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Giao Ly Đan Tay',
     content:
       '{player} và {nextPlayer} cùng khoác tay giao bôi uống cạn phần đồ uống trong ly của mình trước sự chứng kiến của cả bàn.',
@@ -411,6 +420,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Chỉnh Cổ Áo Thân Mật',
     content:
       '{player} tiến lại gần, dùng hai tay chỉnh lại cổ áo hoặc trang sức cho {nextPlayer} chậm rãi như trong một cảnh phim ngôn tình.',
@@ -422,6 +432,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Cái Ôm Từ Phía Sau',
     content:
       '{player} tặng {randomPlayer} một cái ôm thật ấm từ phía sau trong 5 giây (nếu đối phương đồng ý), không thì cả hai cùng uống 1 ngụm.',
@@ -444,6 +455,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Đoán Hương Nước Hoa',
     content:
       '{player} nhắm mắt lại, đưa mũi lại gần cổ tay hoặc vai của {oppositeGender} để đoán xem họ đang dùng tông mùi hương gì.',
@@ -455,6 +467,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Vẽ Trái Tim Lòng Bàn Tay',
     content:
       '{player} giữ tay {nextPlayer} và dùng ngón trỏ vẽ chậm rãi một hình trái tim vào lòng bàn tay họ trong khi giữ ánh nhìn.',
@@ -470,6 +483,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Hôn Má Hoặc Hôn Trán',
     content:
       '{player} chọn hôn nhẹ lên má hoặc lên trán của {randomPlayer} trong 3 giây (nếu đối phương đồng ý); từ chối thì tự nhận phạt gấp đôi.',
@@ -481,6 +495,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Tựa Đầu Lên Vai',
     content:
       'Trong 2 lượt tiếp theo, {player} phải ngồi sát cạnh và tựa nhẹ đầu lên vai {nextPlayer} (hoặc để đối phương tựa vai mình).',
@@ -492,6 +507,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: '10 Giây Ngồi Gần Hơn Nữa',
     content:
       '{player} ngồi sát vào {oppositeGender}, một tay đặt nhẹ lên vai hoặc eo đối phương trong 10 giây dưới ánh nhìn cổ vũ của cả bàn.',
@@ -503,6 +519,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Thử Thách Một Miếng Trái Cây',
     content:
       '{player} và {randomPlayer} cùng cắn hai đầu một lát trái cây hoặc snack ngắn nhất có thể mà không làm rơi xuống bàn.',
@@ -514,6 +531,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Lời Tỏ Tình 15 Giây',
     content:
       '{player} nhìn thẳng vào mắt {oppositeGender}, nắm cả hai tay họ và nói một lời tỏ tình nghiêm túc kéo dài đủ 15 giây không ngắt quãng.',
@@ -525,6 +543,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Hơi Thở Gần Kề',
     content:
       '{player} ghé sát tai {nextPlayer} ở khoảng cách gần nhất có thể mà không chạm môi, đếm chậm từ 1 đến 5 bằng giọng thật khẽ.',
@@ -536,6 +555,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Múa Đôi Ngẫu Hứng',
     content:
       '{player} kéo {randomPlayer} đứng dậy, đặt tay lên eo đối phương và cùng lắc lư theo một điệu nhạc chậm tưởng tượng trong 15 giây.',
@@ -547,6 +567,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Dấu Ấn Bí Mật',
     content:
       '{player} dùng ngón tay chạm nhẹ môi mình rồi chạm khẽ lên má hoặc cổ tay của {oppositeGender} như một ký hiệu bí mật của đêm nay.',
@@ -573,7 +594,7 @@ export const SPICY_18_CARDS: Card[] = [
     functionEffect: 'shield',
     title: 'Tấm Khiên Giữ Thể Diện',
     content:
-      '{player} được tặng 1 Lá Khiên Bảo Vệ! Dùng bất kỳ lúc nào để chuyển thẳng hình phạt hoặc thử thách nóng sang cho {nextPlayer}.',
+      '{player} được tặng 1 Lá Khiên Bảo Vệ! Giữ kín lá này để né trọn một hình phạt khi bị cả bàn dồn vào thế khó.',
   },
   {
     id: 'spicy-053',
@@ -593,7 +614,7 @@ export const SPICY_18_CARDS: Card[] = [
     functionEffect: 'reverse',
     title: 'Lật Kèo Phút Chót',
     content:
-      'Vòng chơi đảo chiều! Nếu đây là thử thách skinship hoặc uống phạt, {player} được quyền đẩy ngược sang người vừa bốc trước đó.',
+      'Vòng chơi đảo chiều ngay! Người vừa thở phào vì xong lượt trước {player} phải quay lại đón kèo nóng tiếp theo.',
   },
   {
     id: 'spicy-055',
@@ -672,6 +693,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     durationTurns: 4,
     penaltyWeight: 3,
+    inPersonOnly: true,
     title: 'Luật Không Khoảng Cách',
     content:
       'Trong 4 lượt tới, không ai được phép khoanh tay hay ngồi ngả ra sau né tránh; toàn bàn phải ngồi khép vòng gần nhau hơn nữa.',
@@ -683,6 +705,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     durationTurns: 3,
     penaltyWeight: 3,
+    inPersonOnly: true,
     title: 'Luật Chạm Nhẹ Khi Nâng Ly',
     content:
       'Trong 3 lượt tiếp theo, mỗi lần cụng ly cùng ai, hai người phải chạm nhẹ tay hoặc vai nhau trong 3 giây rồi mới được uống.',
@@ -697,9 +720,10 @@ export const SPICY_18_CARDS: Card[] = [
     vibe: 'spicy_18',
     intensity: 1,
     penaltyWeight: 1,
+    minPlayers: 3,
     title: 'Bình Chọn Người Hút Hồn Nhất',
     content:
-      'Đếm 1-2-3, cả bàn đồng loạt chỉ tay vào người ăn mặc quyến rũ hoặc tỏa khí chất cuốn hút nhất tối nay. Người nhiều phiếu nhất uống 1 ngụm.',
+      'Đếm 1-2-3, cả bàn đồng loạt gọi tên người ăn mặc quyến rũ hoặc tỏa khí chất cuốn hút nhất tối nay. Người nhiều phiếu nhất uống 1 ngụm.',
   },
   {
     id: 'spicy-064',
@@ -727,9 +751,10 @@ export const SPICY_18_CARDS: Card[] = [
     vibe: 'spicy_18',
     intensity: 2,
     penaltyWeight: 2,
+    minPlayers: 3,
     title: 'Chấm Điểm Độ Đào Hoa',
     content:
-      'Cả bàn cùng chỉ tay vào người mà bạn tin là có nhiều vệ tinh hoặc "mối mập mờ" nhất hiện tại. Người nhận nhiều phiếu nhất uống 2 ngụm.',
+      'Cả bàn cùng gọi tên người mà bạn tin là có nhiều vệ tinh hoặc "mối mập mờ" nhất hiện tại. Người nhận nhiều phiếu nhất uống 2 ngụm.',
   },
   {
     id: 'spicy-067',
@@ -737,6 +762,7 @@ export const SPICY_18_CARDS: Card[] = [
     vibe: 'spicy_18',
     intensity: 2,
     penaltyWeight: 2,
+    inPersonOnly: true,
     title: 'Thử Thách Nhìn Sang Bên Cạnh',
     content:
       'Đếm ngược 3 giây, mọi người cùng quay sang nhìn người bên trái hoặc bên phải. Hai người vô tình chạm mắt nhau sẽ phải cụng ly uống chung!',
@@ -747,6 +773,7 @@ export const SPICY_18_CARDS: Card[] = [
     vibe: 'spicy_18',
     intensity: 3,
     penaltyWeight: 3,
+    inPersonOnly: true,
     title: 'Ai Dám Hôn Má Người Bên Cạnh?',
     content:
       'Cả bàn chọn tham gia hoặc bỏ cuộc: ai đủ can đảm quay sang hôn nhẹ lên má người ngồi bên trái (nếu họ đồng ý) thì được miễn, ai ngại thì uống 2 ngụm.',
@@ -761,10 +788,9 @@ export const SPICY_18_CARDS: Card[] = [
     vibe: 'spicy_18',
     intensity: 1,
     penaltyWeight: 1,
-    requiresVote: true,
     title: 'Đọ Sức Thả Thính 1-1',
     content:
-      '{player} và {nextPlayer} thi thả thính qua lại bằng ánh mắt và câu chữ tinh tế. Cả bàn bình chọn xem ai mượt hơn, người thua uống 1 ngụm.',
+      '{player} và {nextPlayer} thi thả thính qua lại bằng ánh mắt và câu chữ tinh tế. Ai bí câu hoặc bật cười ngượng trước thì uống 1 ngụm.',
   },
   {
     id: 'spicy-070',
@@ -772,10 +798,9 @@ export const SPICY_18_CARDS: Card[] = [
     vibe: 'spicy_18',
     intensity: 2,
     penaltyWeight: 2,
-    requiresVote: true,
     title: 'Thi Nhìn Không Chớp Mắt',
     content:
-      '{player} và {randomPlayer} ngồi đối diện thật gần và nhìn sâu vào mắt nhau không chớp, không cười. Ai phá vỡ trước sẽ nhận phạt 2 ngụm.',
+      '{player} và {randomPlayer} nhìn sâu vào mắt nhau (hoặc thẳng vào ống kính) không chớp, không cười. Ai phá vỡ trước sẽ nhận phạt 2 ngụm.',
   },
   {
     id: 'spicy-071',
@@ -795,6 +820,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 2,
     penaltyWeight: 2,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Căng Thẳng Đầu Ngón Tay',
     content:
       '{player} và {nextPlayer} đan nhẹ các đầu ngón tay vào nhau như chơi kéo co tâm lý, ai rút tay lại trước hoặc đỏ mặt trước sẽ bị cả bàn phạt uống.',
@@ -806,6 +832,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Cuộc Chiến Cận Cảnh',
     content:
       '{player} và {randomPlayer} tiến sát mặt lại dần sau mỗi 3 giây theo hiệu lệnh cả bàn. Ai chùn bước lùi lại trước thì uống ngay 2 ngụm!',
@@ -817,6 +844,7 @@ export const SPICY_18_CARDS: Card[] = [
     intensity: 3,
     penaltyWeight: 3,
     requiresVote: true,
+    inPersonOnly: true,
     title: 'Ai Làm Tim Đập Nhanh Hơn',
     content:
       '{player} và {oppositeGender} mỗi người có 15 giây để thì thầm một câu tán tỉnh vào tai người kia. Cả bàn bình chọn người có sát thương cao hơn!',
@@ -889,6 +917,225 @@ export const SPICY_18_CARDS: Card[] = [
     penaltyWeight: 3,
     title: 'Chuỗi Khen Ngợi Không Ngừng',
     content:
-      'Trong 25 giây, {player} phải đi quanh bàn hoặc chỉ từng người để khen một nét quyến rũ riêng của họ không trùng lặp. Vấp là phạt!',
+      'Trong 25 giây, {player} phải khen liên tục những nét quyến rũ khác nhau của từng người trên bàn, không trùng lặp. Vấp là phạt!',
+  },
+
+  // Lá chơi được qua camera: giữ bàn online đủ ván 40 lá ở mọi bộ lọc
+  {
+    id: 'spicy-081',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 1,
+    penaltyWeight: 1,
+    title: 'Ai Từng Nhắn Nhầm Lúc Say',
+    content:
+      'Ai từng nhắn tin tình cảm lúc ngà ngà say rồi sáng dậy chỉ muốn thu hồi thì giơ tay nhận phạt. Không ai nhận thì cả bàn cùng uống!',
+  },
+  {
+    id: 'spicy-082',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Cược 1-2-3: Nhắn Trước Hay Chờ',
+    content:
+      'Đếm 1-2-3, giơ 1 ngón nếu sau buổi hẹn đầu bạn nhắn trước, 2 ngón nếu bạn ngồi chờ người ta nhắn. Phe ít hơn chịu phạt, hòa thì cùng uống!',
+  },
+  {
+    id: 'spicy-083',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Đoạn Chat Giấu Kỹ',
+    content:
+      'Ai đang có một đoạn chat phải ẩn hoặc tắt thông báo vì sợ người khác thấy thì tự giác uống. Chối mà bị bắt quả tang thì uống gấp đôi!',
+  },
+  {
+    id: 'spicy-084',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Cược 1-2-3: Say Nắng Có Tội Không',
+    content:
+      'Đếm 1-2-3, giơ 1 ngón nếu "say nắng trong đầu đã là có lỗi", 2 ngón nếu "chưa làm gì thì chưa có lỗi". Phe ít hơn chịu phạt, hòa thì cùng uống!',
+  },
+  {
+    id: 'spicy-085',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Hội Còn Giữ Ảnh Người Cũ',
+    content:
+      'Ai vẫn còn ít nhất 1 tấm ảnh người cũ trong máy thì uống 2 ngụm. Xóa ngay trước mặt cả bàn thì được miễn!',
+  },
+  {
+    id: 'spicy-086',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 1,
+    penaltyWeight: 1,
+    requiresVote: true,
+    title: 'Bạn Nguy Hiểm Lắm',
+    content:
+      '{player} nhìn thẳng vào mắt {randomPlayer} (hoặc ống kính) và nói "Tối nay bạn nguy hiểm lắm" thật tỉnh. {player} bật cười trước là chịu phạt!',
+  },
+  {
+    id: 'spicy-087',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 1,
+    penaltyWeight: 1,
+    title: 'Tấm Ảnh Cuốn Hút Nhất',
+    content:
+      '{player} chọn tấm ảnh tự thấy mình cuốn hút nhất trong máy, giơ lên 5 giây và đọc một câu thả thính làm chú thích. Không dám giơ thì chịu phạt!',
+  },
+  {
+    id: 'spicy-088',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Bài Hát Lúc Nhớ Một Người',
+    content:
+      '{player} bật 10 giây bài hát hay nghe khi nhớ một người và tả người đó bằng đúng 3 từ. Giấu bài hoặc giấu người đều phải uống!',
+  },
+  {
+    id: 'spicy-089',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    requiresVote: true,
+    title: 'Tin Thoại Hai Giờ Sáng',
+    content:
+      '{player} thu tin nhắn thoại câu "Ngủ chưa, tự nhiên thấy nhớ" bằng giọng khẽ nhất rồi phát cho cả bàn nghe. Không ai rung rinh thì chịu phạt!',
+  },
+  {
+    id: 'spicy-090',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Câu Thả Thính Gần Nhất',
+    content:
+      '{player} đọc nguyên văn câu thả thính gần nhất mình từng gửi đi, được giấu tên người nhận. Không có hoặc không dám đọc thì uống!',
+  },
+  {
+    id: 'spicy-091',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    timerSeconds: 20,
+    title: 'Người Lạ Ở Quầy Bar',
+    content:
+      '{player} có 20 giây làm quen {nextPlayer} như hai người lạ ở quầy bar. Hết giờ mà {nextPlayer} vẫn chưa muốn cho số thì {player} chịu phạt!',
+  },
+  {
+    id: 'spicy-092',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    timerSeconds: 15,
+    title: 'Thú Nhận Có Đồng Hồ',
+    content:
+      'Trong 15 giây, {player} kể điều táo bạo nhất từng làm vì một người mình mê. Ấp úng tới hết giờ thì chịu phạt!',
+  },
+  {
+    id: 'spicy-093',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Chấm Điểm Khó Cưỡng',
+    content:
+      '{player} chấm độ "khó cưỡng" tối nay của {oppositeGender} từ 1 đến 10 và nêu đúng 1 lý do khiến điểm chưa tròn 10. Né câu này thì uống 2 ngụm!',
+  },
+  {
+    id: 'spicy-094',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    requiresVote: true,
+    title: 'Lời Mời Không Nói Thẳng',
+    content:
+      '{player} rủ {randomPlayer} gặp riêng mà không được dùng chữ "đi", "hẹn" hay "gặp". Cả bàn nghe không ra lời mời thì chịu phạt!',
+  },
+  {
+    id: 'spicy-095',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 1,
+    penaltyWeight: 1,
+    title: 'Khen Bạo Hơn Câu Trước',
+    content:
+      '{player} và {nextPlayer} thay phiên khen nét quyến rũ của nhau, câu sau phải bạo hơn câu trước. Ai cười ngượng hoặc bí trước thì uống!',
+  },
+  {
+    id: 'spicy-096',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Chuyện Tình Thật Hay Bịa',
+    content:
+      '{player} kể 1 chuyện tình trường, {randomPlayer} đoán là thật hay bịa. Đoán trật thì {randomPlayer} uống, đoán trúng thì {player} uống!',
+  },
+  {
+    id: 'spicy-097',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Đọc Vị Gu Người Yêu',
+    content:
+      '{player} và {oppositeGender} lần lượt đoán gu người yêu của nhau, mỗi người 1 câu. Ai đoán xa sự thật hơn thì chịu phạt!',
+  },
+  {
+    id: 'spicy-098',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Câu Hỏi Không Được Né',
+    content:
+      '{player} và {randomPlayer} thay phiên hỏi nhau về chuyện tình cảm, phải đáp trong 5 giây. Ai né câu hỏi trước thì uống 2 ngụm!',
+  },
+  {
+    id: 'spicy-099',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Giọng Ai Nguy Hiểm Hơn',
+    content:
+      '{player} và {nextPlayer} thay phiên nói câu "Về tới nhà nhắn mình nhé" bằng giọng quyến rũ nhất. Ai bật cười trước thì chịu phạt!',
+  },
+  {
+    id: 'spicy-100',
+    type: 'time_bomb',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    timerSeconds: 20,
+    title: 'Bom Trên Mức Tình Bạn',
+    content:
+      'Xoay vòng kể nhanh 1 dấu hiệu hai người đang "trên mức tình bạn" rồi đẩy lượt! Ai trùng ý hoặc giữ lượt lúc bom nổ thì uống.',
+  },
+  {
+    id: 'spicy-101',
+    type: 'time_bomb',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    timerSeconds: 22,
+    title: 'Bom Cớ Nhắn Tin Lúc Khuya',
+    content:
+      'Xoay vòng nói nhanh 1 cái cớ để nhắn cho người mình thích lúc nửa đêm! Ai bí hoặc giữ lượt lúc bom nổ thì uống 2 ngụm.',
   },
 ]

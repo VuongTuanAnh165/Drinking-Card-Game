@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import AiPromptModal from '~/components/lobby/AiPromptModal.vue'
 import ModeSelector from '~/components/lobby/ModeSelector.vue'
 import PlayerSetup from '~/components/lobby/PlayerSetup.vue'
+import ScenarioDirectorPanel, { type ScenarioChoice } from '~/components/lobby/ScenarioDirectorPanel.vue'
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
 import {
   type LocalGameConfig,
+  createInitialGameState,
   createPlayerEntity,
   getOrderedPlayers,
 } from '~/composables/useGameEngine'
@@ -36,7 +37,7 @@ const hasUnfinishedGame = computed(() => gameStore.isPlaying)
 
 const config = ref<LocalGameConfig>(
   previousGame
-    ? { ...previousGame.config, kingsCupCustomRules: undefined }
+    ? { ...previousGame.config, kingsCupCustomRules: undefined, aiDirectorOnly: false }
     : {
         tableType: 'deck',
         deckFilter: 'classic',
@@ -65,17 +66,31 @@ const players = ref<Player[]>(
             gender: p.gender,
             isNonAlcohol: p.isNonAlcohol,
             customPenaltyText: p.customPenaltyText,
+            personaTags: p.personaTags,
+            secretNote: p.secretNote,
           }),
         )
     : [],
 )
 const isStarting = ref(false)
-const isAiOpen = ref(false)
-// Optional AI opening cards (1-device); cleared when the vibe or table type changes so they always match the table
+const isDirecting = ref(false)
+// Optional AI screenplay (1-device); cleared when the vibe or table type changes so they always match the table
 const aiCards = ref<Card[]>([])
-watch(() => [config.value.vibe, config.value.tableType], () => {
+// Two sources, not one array getter: a fresh array always counts as changed and would drop the cards on any config edit
+watch([() => config.value.vibe, () => config.value.tableType], () => {
   aiCards.value = []
+  config.value.aiDirectorOnly = false
 })
+
+function onScenario(choice: ScenarioChoice) {
+  aiCards.value = choice.cards
+  config.value = {
+    ...config.value,
+    scenarioBrief: choice.scenarioBrief,
+    aiDirectorOnly: choice.aiDirectorOnly && choice.cards.length > 0,
+  }
+  return true
+}
 const startError = ref('')
 
 theme.value = config.value.tableType === 'kings_cup' ? 'kings_cup' : config.value.vibe
@@ -86,11 +101,23 @@ const selectedCustomDeck = computed(() =>
     : undefined,
 )
 
-// Custom-only tables just run out of cards early: say so instead of surprising the group
-const shortDeckHint = computed(() => {
+/** Real number of turns, dealt by the engine itself. In room mode the lobby recounts with the real guests. */
+function countTurns(aiDirectorOnly: boolean): number {
   const deck = selectedCustomDeck.value
-  if (!deck || !config.value.useCustomDeckOnly || deck.cards.length >= config.value.deckSize) return ''
-  return `Bộ "${deck.name}" có ${deck.cards.length} lá — ván sẽ dài ${deck.cards.length} lượt.`
+  return createInitialGameState({
+    config: { ...config.value, useCustomDeckOnly: Boolean(deck) && Boolean(config.value.useCustomDeckOnly), aiDirectorOnly },
+    players: !isRoomMode.value && players.value.length >= 2 ? players.value : [],
+    deckSeed: 1,
+    customCards: deck?.cards,
+    aiCards: aiCards.value,
+  }).deck.length
+}
+const mixedCount = computed(() => countTurns(false))
+
+// Small custom decks and narrow filters run out of cards early: say so instead of surprising the group
+const shortDeckHint = computed(() => {
+  if (config.value.tableType !== 'deck' || config.value.aiDirectorOnly || mixedCount.value >= config.value.deckSize) return ''
+  return `Lựa chọn này chỉ có ${mixedCount.value} lá hợp bàn, nên ván sẽ dài ${mixedCount.value} lượt.`
 })
 
 const ageError = computed(() =>
@@ -200,43 +227,17 @@ async function startGame() {
           <PlayerSetup v-model="players" />
         </section>
 
-        <section
+        <ScenarioDirectorPanel
           v-if="!isRoomMode && config.tableType === 'deck'"
-          class="rounded-2xl border border-violet-400/30 bg-violet-500/10 p-3.5"
-        >
-          <div class="flex items-center justify-between gap-3">
-            <p class="text-xs font-semibold text-violet-100">
-              {{
-                aiCards.length
-                  ? `✨ ${aiCards.length} lá chế riêng cho hội mình sẽ ra đầu ván.`
-                  : '✨ Tùy chọn: kể chuyện của hội, AI chế thêm bài riêng (cần mạng).'
-              }}
-            </p>
-            <button
-              v-if="aiCards.length"
-              type="button"
-              class="min-h-12 shrink-0 rounded-xl border border-white/15 px-3 text-xs font-extrabold text-zinc-200"
-              @click="aiCards = []"
-            >
-              Bỏ
-            </button>
-            <button
-              v-else
-              type="button"
-              class="min-h-12 shrink-0 rounded-xl bg-violet-500 px-4 text-xs font-black text-white transition active:translate-y-0.5"
-              @click="isAiOpen = true"
-            >
-              AI chế bài
-            </button>
-          </div>
-        </section>
-        <AiPromptModal
-          v-if="!isRoomMode"
-          v-model:open="isAiOpen"
-          purpose="opening"
           :vibe="config.vibe"
-          :player-names="players.map((p) => p.name)"
-          @accept="(cards: Card[]) => (aiCards = cards)"
+          v-model:busy="isDirecting"
+          :mixed-count="mixedCount"
+          :players="players"
+          table-mode="local"
+          :cards="aiCards"
+          :ai-director-only="Boolean(config.aiDirectorOnly)"
+          :scenario-brief="config.scenarioBrief"
+          :save="onScenario"
         />
       </div>
 
@@ -253,10 +254,10 @@ async function startGame() {
         <button
           type="button"
           class="min-h-14 w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 px-6 text-base font-black text-zinc-950 shadow-lg transition active:translate-y-0.5 disabled:opacity-40"
-          :disabled="Boolean(validationError) || isStarting"
+          :disabled="Boolean(validationError) || isStarting || isDirecting"
           @click="startGame"
         >
-          {{ isStarting ? 'Đang xào bài...' : startLabel }}
+          {{ isStarting ? 'Đang xào bài...' : isDirecting ? '🎬 Chờ AI viết xong...' : startLabel }}
         </button>
       </div>
     </ClientOnly>
