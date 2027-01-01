@@ -6,6 +6,9 @@ export const AI_DEVICE_DAILY_LIMIT = 5
 export const AI_IP_DAILY_LIMIT = 15
 export const HOT_CARD_COOLDOWN_MS = 60_000
 export const AI_COOKIE_NAME = 'latkeo_ai'
+export const TTS_DEVICE_DAILY_LIMIT = 12
+export const TTS_IP_DAILY_LIMIT = 25
+export const TTS_COOKIE_NAME = 'latkeo_tts'
 const QUOTA_TTL_MS = 48 * 3600_000
 const VN_OFFSET_MS = 7 * 3600_000
 
@@ -81,6 +84,16 @@ export function consumeDeviceQuota(state: DeviceQuotaState, purpose: string, now
     })
   }
   return { day: state.day, count: state.count + 1, lastHotAt: purpose === 'hot_card' ? now : state.lastHotAt }
+}
+
+export function consumeTtsDeviceQuota(state: DeviceQuotaState): DeviceQuotaState {
+  if (state.count >= TTS_DEVICE_DAILY_LIMIT) {
+    throw createError({
+      statusCode: 429,
+      message: `Máy này đã dùng hết ${TTS_DEVICE_DAILY_LIMIT} lượt MC AI hôm nay. Bạn vẫn dùng được giọng đọc Tiếng Việt của máy nhé!`,
+    })
+  }
+  return { day: state.day, count: state.count + 1, lastHotAt: state.lastHotAt }
 }
 
 /** Vercel puts the client first in x-forwarded-for; x-real-ip is the fallback. */
