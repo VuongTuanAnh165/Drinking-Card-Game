@@ -297,7 +297,7 @@ export const CHILL_CARDS: Card[] = [
     intensity: 1,
     title: 'Đọc Vị Thói Quen Ngầm',
     content:
-      '{player} đoán 2 tính cách ngầm của {randomPlayer} khi yêu hoặc khi tiêu tiền. Trúng từ 1 ý thì {randomPlayer} chịu phạt, trật hết thì {player} uống!',
+      '{player} đoán 2 tính cách ngầm của {randomPlayer} khi yêu hoặc khi tiêu tiền. Trúng từ 1 ý thì thoát, trật hết thì {player} chịu phạt!',
     penaltyWeight: 1,
     timerSeconds: 20,
   },

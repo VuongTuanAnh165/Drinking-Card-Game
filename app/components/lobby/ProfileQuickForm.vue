@@ -65,9 +65,10 @@
       v-if="showPersona"
       v-model:tags="personaTags"
       v-model:note="secretNote"
+      tags-note=" · cả phòng sẽ thấy"
       note-label="🤫 Mật báo ẩn danh cho AI Đạo Diễn (tùy chọn)"
       note-placeholder="VD: Có người trong bàn vẫn giữ ảnh người yêu cũ..."
-      note-hint="Không hiện trên bàn và AI không biết ai gửi. Đừng ghi chuyện thật sự riêng tư."
+      note-hint="Cả phòng và AI chỉ biết có mật báo, không biết ai gửi. Đừng ghi chuyện thật sự riêng tư."
     />
 
     <button
@@ -89,8 +90,8 @@ import type { JoinProfile } from '~/utils/roomSync'
 import type { Player } from '~~/shared/types/game'
 
 const props = withDefaults(
-  defineProps<{ submitLabel: string; busy: boolean; disabled?: boolean; secretNote?: string; showPersona?: boolean }>(),
-  { secretNote: '', showPersona: true },
+  defineProps<{ submitLabel: string; busy: boolean; disabled?: boolean; secretNote?: string; personaTags?: string[]; showPersona?: boolean }>(),
+  { secretNote: '', personaTags: undefined, showPersona: true },
 )
 
 const emit = defineEmits<{
@@ -112,7 +113,7 @@ const avatar = ref(saved.avatar || AVATAR_POOL[0]!)
 const gender = ref<Player['gender']>(saved.gender)
 const isNonAlcohol = ref(saved.isNonAlcohol)
 const customPenaltyText = ref(saved.customPenaltyText ?? '')
-const personaTags = ref<string[]>([...(saved.personaTags ?? [])])
+const personaTags = ref<string[]>([...(props.personaTags ?? saved.personaTags ?? [])])
 const secretNote = ref(props.secretNote)
 
 const profile = computed<JoinProfile | null>(() => {
@@ -126,8 +127,8 @@ const profile = computed<JoinProfile | null>(() => {
     isNonAlcohol: isNonAlcohol.value,
     ...(isNonAlcohol.value && penalty ? { customPenaltyText: penalty } : {}),
     // Sent even when empty, so clearing them in the lobby really clears them
-    personaTags: personaTags.value,
-    secretNote: secretNote.value.trim(),
+    personaTags: props.showPersona ? personaTags.value : [],
+    secretNote: props.showPersona ? secretNote.value.trim() : '',
   }
 })
 

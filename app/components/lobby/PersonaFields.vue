@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3">
     <fieldset>
-      <legend class="text-xs font-bold text-zinc-300">🎭 Tâm trạng tối nay (tùy chọn, tối đa {{ MAX_TAGS }})</legend>
+      <legend class="text-xs font-bold text-zinc-300">🎭 Tâm trạng tối nay (tùy chọn, tối đa {{ MAX_TAGS }}){{ tagsNote }}</legend>
       <div class="mt-1.5 flex flex-wrap gap-2">
         <button
           v-for="tag in PERSONA_PRESETS"
@@ -38,7 +38,7 @@
 import { useId } from 'vue'
 import { PERSONA_PRESETS } from '~~/shared/types/game'
 
-defineProps<{ noteLabel: string; notePlaceholder: string; noteHint: string }>()
+defineProps<{ noteLabel: string; notePlaceholder: string; noteHint: string; tagsNote?: string }>()
 const tags = defineModel<string[]>('tags', { required: true })
 const note = defineModel<string>('note', { required: true })
 

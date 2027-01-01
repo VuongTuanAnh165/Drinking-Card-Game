@@ -6,6 +6,7 @@ import ScenarioDirectorPanel, { type ScenarioChoice } from '~/components/lobby/S
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
 import {
   type LocalGameConfig,
+  createInitialGameState,
   createPlayerEntity,
   getOrderedPlayers,
 } from '~/composables/useGameEngine'
@@ -72,6 +73,7 @@ const players = ref<Player[]>(
     : [],
 )
 const isStarting = ref(false)
+const isDirecting = ref(false)
 // Optional AI screenplay (1-device); cleared when the vibe or table type changes so they always match the table
 const aiCards = ref<Card[]>([])
 // Two sources, not one array getter: a fresh array always counts as changed and would drop the cards on any config edit
@@ -87,6 +89,7 @@ function onScenario(choice: ScenarioChoice) {
     scenarioBrief: choice.scenarioBrief,
     aiDirectorOnly: choice.aiDirectorOnly && choice.cards.length > 0,
   }
+  return true
 }
 const startError = ref('')
 
@@ -98,11 +101,23 @@ const selectedCustomDeck = computed(() =>
     : undefined,
 )
 
-// Custom-only tables just run out of cards early: say so instead of surprising the group
-const shortDeckHint = computed(() => {
+/** Real number of turns, dealt by the engine itself. In room mode the lobby recounts with the real guests. */
+function countTurns(aiDirectorOnly: boolean): number {
   const deck = selectedCustomDeck.value
-  if (!deck || !config.value.useCustomDeckOnly || deck.cards.length >= config.value.deckSize) return ''
-  return `Bộ "${deck.name}" có ${deck.cards.length} lá — ván sẽ dài ${deck.cards.length} lượt.`
+  return createInitialGameState({
+    config: { ...config.value, useCustomDeckOnly: Boolean(deck) && Boolean(config.value.useCustomDeckOnly), aiDirectorOnly },
+    players: !isRoomMode.value && players.value.length >= 2 ? players.value : [],
+    deckSeed: 1,
+    customCards: deck?.cards,
+    aiCards: aiCards.value,
+  }).deck.length
+}
+const mixedCount = computed(() => countTurns(false))
+
+// Small custom decks and narrow filters run out of cards early: say so instead of surprising the group
+const shortDeckHint = computed(() => {
+  if (config.value.tableType !== 'deck' || config.value.aiDirectorOnly || mixedCount.value >= config.value.deckSize) return ''
+  return `Lựa chọn này chỉ có ${mixedCount.value} lá hợp bàn, nên ván sẽ dài ${mixedCount.value} lượt.`
 })
 
 const ageError = computed(() =>
@@ -215,13 +230,14 @@ async function startGame() {
         <ScenarioDirectorPanel
           v-if="!isRoomMode && config.tableType === 'deck'"
           :vibe="config.vibe"
-          :deck-size="config.deckSize"
+          v-model:busy="isDirecting"
+          :mixed-count="mixedCount"
           :players="players"
           table-mode="local"
           :cards="aiCards"
           :ai-director-only="Boolean(config.aiDirectorOnly)"
           :scenario-brief="config.scenarioBrief"
-          @apply="onScenario"
+          :save="onScenario"
         />
       </div>
 
@@ -238,10 +254,10 @@ async function startGame() {
         <button
           type="button"
           class="min-h-14 w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 px-6 text-base font-black text-zinc-950 shadow-lg transition active:translate-y-0.5 disabled:opacity-40"
-          :disabled="Boolean(validationError) || isStarting"
+          :disabled="Boolean(validationError) || isStarting || isDirecting"
           @click="startGame"
         >
-          {{ isStarting ? 'Đang xào bài...' : startLabel }}
+          {{ isStarting ? 'Đang xào bài...' : isDirecting ? '🎬 Chờ AI viết xong...' : startLabel }}
         </button>
       </div>
     </ClientOnly>

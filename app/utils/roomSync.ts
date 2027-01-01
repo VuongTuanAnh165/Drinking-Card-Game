@@ -200,13 +200,25 @@ export function buildRoomPatch(room: GameRoom, next: GameState, now: number): Re
   return patch
 }
 
+function seatedOrder(room: GameRoom): string[] {
+  return room.playerOrder.filter((id) => room.playersMap[id]?.status !== 'quit')
+}
+
+/** Real number of turns this lobby would play: filters, online tables and short pools can leave fewer than deckSize. */
+export function previewDeckSize(room: GameRoom, aiDirectorOnly = Boolean(room.config.aiDirectorOnly)): number {
+  const playerOrder = seatedOrder(room)
+  // A lone host is still waiting for guests: no card fits a one-player table
+  if (playerOrder.length < 2) return room.config.deckSize
+  return roomToGameState({ ...room, playerOrder, config: { ...room.config, aiDirectorOnly } }).deck.length
+}
+
 /**
  * Host only, lobby only: deals the seeded deck and hands the first turn to the first active player. Seats that quit in
  * the lobby leave playerOrder, because its length decides which cards fit the table (2 players vs 3+).
  */
 export function planStartGame(room: GameRoom, actorUid: string, now: number): Record<string, unknown> {
   if (room.hostId !== actorUid || room.status !== 'lobby') return {}
-  const playerOrder = room.playerOrder.filter((id) => room.playersMap[id]?.status !== 'quit')
+  const playerOrder = seatedOrder(room)
   const next = roomToGameState({ ...room, playerOrder })
   const firstUid = playerOrder.find((id) => room.playersMap[id]?.status === 'active') ?? ''
   return buildRoomPatch(

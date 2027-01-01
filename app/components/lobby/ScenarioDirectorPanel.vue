@@ -37,7 +37,7 @@
           @click="apply(cards, option.only)"
         >
           {{ option.label }}
-          <span class="block text-xs font-semibold text-zinc-300">{{ option.only ? cards.length : Math.max(deckSize, cards.length) }} lượt</span>
+          <span class="block text-xs font-semibold text-zinc-300">{{ option.only ? cards.length : mixedCount }} lượt</span>
         </button>
       </div>
 
@@ -67,6 +67,23 @@
         </button>
       </div>
     </template>
+
+    <div v-else-if="unsaved" class="space-y-2 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3" role="alert">
+      <p class="text-sm font-bold text-amber-100">Kịch bản {{ unsaved.cards.length }} lá đã viết xong nhưng chưa lưu được vào phòng.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" class="min-h-12 rounded-xl border border-white/15 bg-white/5 text-sm font-extrabold text-zinc-100" @click="unsaved = null">
+          Bỏ
+        </button>
+        <button
+          type="button"
+          class="min-h-12 rounded-xl bg-amber-400 text-sm font-black text-zinc-950 disabled:opacity-50"
+          :disabled="disabled"
+          @click="saveUnsaved"
+        >
+          💾 Lưu lại
+        </button>
+      </div>
+    </div>
 
     <template v-else>
       <div>
@@ -135,7 +152,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { type AiTableMode, useAiDeckRequest } from '~/composables/useAiDeckRequest'
 import { DEFAULT_SCENARIO_BRIEF, countActs, toAiPlayers } from '~/utils/scenario'
 import type { Card, Player, VibeLevel } from '~~/shared/types/game'
@@ -149,15 +166,19 @@ export interface ScenarioChoice {
 /** AI Director for /setup and the room lobby. The parent owns the cards; this panel never shows them unless asked. */
 const props = defineProps<{
   vibe: VibeLevel
-  deckSize: number
+  /** Turns of the table when the screenplay is mixed with the other cards. */
+  mixedCount: number
   players: Player[]
   tableMode: AiTableMode
   cards: Card[]
   aiDirectorOnly: boolean
   scenarioBrief?: string
   disabled?: boolean
+  /** Returns false when the choice could not be stored; the panel then keeps the screenplay and offers a retry. */
+  save: (choice: ScenarioChoice) => boolean | Promise<boolean>
 }>()
-const emit = defineEmits<{ apply: [choice: ScenarioChoice] }>()
+/** True while the AI writes: starting the game then would throw the screenplay away. */
+const busy = defineModel<boolean>('busy', { default: false })
 
 const ACT_LABELS = ['Châm ngòi', 'Gài bẫy', 'Cao trào']
 const MIX_OPTIONS = [
@@ -179,6 +200,8 @@ const briefId = useId()
 const brief = ref(props.scenarioBrief ?? '')
 const count = ref(20)
 const isPreviewing = ref(false)
+/** Written but not stored yet: each screenplay costs a daily AI use. */
+const unsaved = ref<ScenarioChoice | null>(null)
 
 const isLocal = computed(() => props.tableMode === 'local')
 const noteCount = computed(() => props.players.filter((p) => p.secretNote).length)
@@ -193,13 +216,26 @@ const hasMaterial = computed(
 )
 const canSubmit = computed(() => isReady.value && !props.disabled && props.players.length >= 2 && hasMaterial.value)
 
-function apply(cards: Card[], aiDirectorOnly: boolean) {
+watch(isProcessing, (value) => {
+  busy.value = value
+})
+onBeforeUnmount(() => {
+  busy.value = false
+})
+
+async function apply(cards: Card[], aiDirectorOnly: boolean) {
   isPreviewing.value = false
-  emit('apply', { cards, scenarioBrief: brief.value.trim(), aiDirectorOnly })
+  return props.save({ cards, scenarioBrief: brief.value.trim(), aiDirectorOnly })
+}
+
+async function saveUnsaved() {
+  const choice = unsaved.value
+  if (choice && (await props.save(choice))) unsaved.value = null
 }
 
 async function generate() {
   if (!canSubmit.value) return
+  const vibe = props.vibe
   const result = await request({
     purpose: 'director',
     vibe: props.vibe,
@@ -208,6 +244,12 @@ async function generate() {
     tableMode: props.tableMode,
     count: count.value,
   })
-  if (result) apply(result.cards, props.aiDirectorOnly)
+  if (!result) return
+  if (props.vibe !== vibe) {
+    errorMessage.value = 'Bạn vừa đổi cấp độ bàn nên kịch bản cũ không còn hợp. Bấm đạo diễn lại nhé!'
+    return
+  }
+  const choice = { cards: result.cards, scenarioBrief: brief.value.trim(), aiDirectorOnly: props.aiDirectorOnly }
+  if (!(await props.save(choice))) unsaved.value = choice
 }
 </script>

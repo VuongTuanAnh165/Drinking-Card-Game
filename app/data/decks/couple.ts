@@ -884,4 +884,110 @@ export const COUPLE_CARDS: Card[] = [
     penaltyWeight: 3,
     timerSeconds: 20,
   },
+
+  // Lá chơi được qua camera: giữ bàn online đủ ván 40 lá ở mọi bộ lọc
+  {
+    id: 'couple-081',
+    type: 'group',
+    vibe: 'couple',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Ai Xin Lỗi Trước',
+    content:
+      'Đếm 1-2-3, tất cả cùng hô tên người hay xin lỗi trước sau mỗi lần dỗi. Hô lệch nhau thì cùng chịu phạt, trùng nhau thì được miễn!',
+  },
+  {
+    id: 'couple-082',
+    type: 'group',
+    vibe: 'couple',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Ngón Tay Đếm Lần Dỗi',
+    content:
+      'Đếm 1-2-3 cùng giơ số ngón tay ứng với số lần hai bạn dỗi nhau tháng này. Ai giơ ít hơn là người vô tư quá mức, chịu phạt; bằng nhau thì miễn!',
+  },
+  {
+    id: 'couple-083',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 1,
+    penaltyWeight: 1,
+    requiresVote: true,
+    title: 'Ảnh Nền Nói Gì',
+    content:
+      '{player} giơ ảnh nền điện thoại lên và giải thích vì sao đang để (hoặc chưa để) ảnh {randomPlayer}. Lý do không thuyết phục thì chịu phạt!',
+  },
+  {
+    id: 'couple-084',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 2,
+    penaltyWeight: 2,
+    timerSeconds: 30,
+    title: 'Bức Ảnh Chụp Lén',
+    content:
+      '{player} có 30 giây tìm trong máy 1 tấm ảnh chụp {randomPlayer} lúc không để ý rồi giơ lên khoe. Tìm không ra thì chịu phạt!',
+  },
+  {
+    id: 'couple-085',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 2,
+    penaltyWeight: 2,
+    requiresVote: true,
+    title: 'Phiên Bản Lúc Dỗi',
+    content:
+      '{player} diễn lại đúng nét mặt và câu cửa miệng của {randomPlayer} lúc đang dỗi. Diễn không giống thì chịu phạt!',
+  },
+  {
+    id: 'couple-086',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Lời Hứa Có Ngày Giờ',
+    content:
+      '{player} hứa với {randomPlayer} 1 việc cụ thể, có ngày giờ rõ ràng, rồi đặt nhắc lịch trong điện thoại ngay. Hứa chung chung thì chịu phạt!',
+  },
+  {
+    id: 'couple-087',
+    type: 'dare',
+    vibe: 'couple',
+    intensity: 3,
+    penaltyWeight: 3,
+    requiresVote: true,
+    title: 'Ba Câu Từ Đáy Lòng',
+    content:
+      '{player} nói với {randomPlayer} đúng 3 câu: một điều nhớ mãi, một điều thấy tiếc, một điều đang mong. Thiếu câu nào thì chịu phạt!',
+  },
+  {
+    id: 'couple-088',
+    type: 'duel',
+    vibe: 'couple',
+    intensity: 1,
+    penaltyWeight: 1,
+    title: 'Ai Nhớ Lần Đầu Kỹ Hơn',
+    content:
+      '{player} và {randomPlayer} thay phiên đố nhau về lần đầu gặp: ngày nào, ở đâu, mặc áo gì. Ai trả lời sai trước thì chịu phạt!',
+  },
+  {
+    id: 'couple-089',
+    type: 'duel',
+    vibe: 'couple',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Đọc Ý Trong Đầu',
+    content:
+      '{player} nghĩ 1 điều đang muốn {randomPlayer} làm cho mình, {randomPlayer} có 3 lần đoán. Trúng thì {player} chịu phạt, trật cả 3 thì {randomPlayer} chịu phạt!',
+  },
+  {
+    id: 'couple-090',
+    type: 'duel',
+    vibe: 'couple',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Câu Hỏi Để Dành',
+    content:
+      '{player} và {randomPlayer} lần lượt hỏi nhau những câu mình để dành bấy lâu. Ai né trả lời trước thì chịu phạt!',
+  },
 ]

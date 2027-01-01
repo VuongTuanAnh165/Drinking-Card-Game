@@ -70,5 +70,6 @@ Kế hoạch: [ke_hoach_nang_cap_kich_ban_ai_dao_dien.md](docs/ke_hoach_nang_cap
 - [x] **Task S3** (`DONE`): viết lại các lá nhạt ở `party`/`chill`, gắn `minPlayers`/`inPersonOnly`, sửa mô tả lá chức năng lệch engine, `{randomPlayer}` không trùng `{nextPlayer}`.
 - [x] **Task S4** (`DONE`): `PersonaFields.vue`, `ScenarioDirectorPanel.vue`, `useAiDeckRequest.ts` (dùng chung với `AiPromptModal`).
 - [x] **Task S5** (`DONE`): nối `/setup`, `/room/[code]`, `/play/local`; `planLobbyScenario` ghi bài và cấu hình trong một lần.
-- [x] **Task S6** (`DONE`): `npx vitest run` 175/175 PASS · `npx nuxt typecheck` 0 lỗi · `npm run build` PASS · kiểm bằng Chrome 375px với API AI và Firebase giả lập.
+- [x] **Task S6** (`DONE`): `npx vitest run` 181/181 PASS · `npx nuxt typecheck` 0 lỗi · `npm run build` PASS · kiểm bằng Chrome 375px với API AI và Firebase giả lập.
+- Review độc lập: 0 Critical, 6 Important đã sửa (huy hiệu mật báo chỉ mình thấy, vào phòng bằng transaction, không mất kịch bản khi lưu hỏng, không nhận bài của vibe cũ, báo đúng số lá, không tự khoe tâm trạng cũ). Thêm 31 lá chơi được qua camera (`spicy-18` 101, `couple` 90).
 - Còn phải làm tay: thử với key AI thật (xem log `[ai] ...: timeout`) và phòng Firebase thật trên 2 máy.

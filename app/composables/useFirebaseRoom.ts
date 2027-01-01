@@ -2,7 +2,6 @@ import { useIntervalFn, useNow } from '@vueuse/core'
 import {
   arrayUnion,
   doc,
-  getDoc,
   increment,
   onSnapshot,
   runTransaction,
@@ -242,19 +241,23 @@ export function useFirebaseRoom() {
     try {
       const loaded = await ensureSilentAuth()
       const ref = doc(loaded.db, 'rooms', roomCode)
-      const snap = await getDoc(ref)
-      const current = snap.exists() ? normalizeRoom(snap.id, snap.data()) : null
-      const plan = planJoin(current, uid.value, parsedProfile.data, Date.now())
-      if (!plan.ok) {
-        error.value = plan.error
+      // Read and write together: a seat taken back while the host starts would be active but never get a turn
+      const joinError = await runTransaction(loaded.db, async (tx) => {
+        const snap = await tx.get(ref)
+        const current = snap.exists() ? normalizeRoom(snap.id, snap.data()) : null
+        const plan = planJoin(current, uid.value, parsedProfile.data, Date.now())
+        if (!plan.ok) return plan.error
+        const patch =
+          plan.kind === 'join'
+            ? { [`playersMap.${uid.value}`]: plan.player, playerOrder: arrayUnion(uid.value), updatedAt: Date.now() }
+            : plan.patch
+        if (Object.keys(patch).length > 0) tx.update(ref, patch)
+        return null
+      })
+      if (joinError) {
+        error.value = joinError
         return false
       }
-
-      const patch =
-        plan.kind === 'join'
-          ? { [`playersMap.${uid.value}`]: plan.player, playerOrder: arrayUnion(uid.value), updatedAt: Date.now() }
-          : plan.patch
-      if (Object.keys(patch).length > 0) await updateDoc(ref, patch)
 
       subscribe(ref)
       document.addEventListener('visibilitychange', onVisibilityChange)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useIntervalFn, useNow, useOnline, useSessionStorage } from '@vueuse/core'
+import { until, useIntervalFn, useNow, useOnline, useSessionStorage } from '@vueuse/core'
 import { type ComponentPublicInstance, computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ActiveRulesBar from '~/components/game/ActiveRulesBar.vue'
 import EndGameAwards from '~/components/game/EndGameAwards.vue'
@@ -52,7 +52,7 @@ import { useUserLocalStore } from '~/stores/userLocalStore'
 import { type ActionMode, getCardActionMode, getPickerSetup, getPrimaryActionLabel } from '~/utils/cardAction'
 import { fireConfetti, flashScreen } from '~/utils/celebrate'
 import { createId } from '~/utils/createId'
-import { type JoinProfile, ROOM_ERROR_MESSAGES, ROOM_ERROR_VIEW } from '~/utils/roomSync'
+import { type JoinProfile, ROOM_ERROR_MESSAGES, ROOM_ERROR_VIEW, previewDeckSize } from '~/utils/roomSync'
 import {
   type TurnRef,
   canActOnTurn,
@@ -135,12 +135,16 @@ function savedProfile(): JoinProfile | null {
     ...(p.gender ? { gender: p.gender } : {}),
     isNonAlcohol: p.isNonAlcohol,
     ...(p.isNonAlcohol && p.customPenaltyText?.trim() ? { customPenaltyText: p.customPenaltyText.trim() } : {}),
-    ...(p.personaTags?.length ? { personaTags: [...p.personaTags] } : {}),
+    // No mood chips here: everyone in the lobby sees them, and last week's mood may not suit this group
   }
 }
 
+// Kept for "Thử lại", so a tip typed before a network error is not lost
+let lastProfile: JoinProfile | null = null
+
 async function enterRoom(profile: JoinProfile) {
   hasTriedJoin.value = true
+  lastProfile = profile
   const ok = await firebaseRoom.join(code.value, profile)
   needsProfile.value = !ok && error.value === 'invalid_profile'
   if (ok) void unlockAudio()
@@ -158,7 +162,7 @@ async function onProfileSubmit(profile: JoinProfile) {
 }
 
 function retryJoin() {
-  const profile = savedProfile()
+  const profile = lastProfile ?? savedProfile()
   if (profile) void enterRoom(profile)
   else needsProfile.value = true
 }
@@ -197,10 +201,10 @@ const VIBE_LABEL: Record<string, string> = {
   spicy_18: '🌶️ 18+',
 }
 const configSummary = computed(() => {
-  const config = room.value?.config
-  if (!config) return ''
+  if (!room.value) return ''
+  const { config } = room.value
   if (config.tableType === 'kings_cup') return "🏆 Cốc Vua · 52 lá"
-  return `${VIBE_LABEL[config.vibe] ?? config.vibe} · ${config.deckSize} lá`
+  return `${VIBE_LABEL[config.vibe] ?? config.vibe} · ${previewDeckSize(room.value)} lá`
 })
 
 // ---------- AI (Host only) ----------
@@ -227,8 +231,12 @@ const pendingHotCard = useSessionStorage<Card | null>(() => `latkeo-hot-card-${c
 
 const tableMode = computed(() => (isVideoRoom.value ? 'online_video' : 'online_room'))
 
-function onScenario(choice: ScenarioChoice) {
-  void guard(() => firebaseRoom.setLobbyScenario(choice))
+const isDirecting = ref(false)
+
+/** Waits for a running write instead of using guard(), which would silently drop a finished screenplay. */
+async function onScenario(choice: ScenarioChoice): Promise<boolean> {
+  await until(isProcessing).toBe(false)
+  return firebaseRoom.setLobbyScenario(choice)
 }
 
 async function flushHotCard() {
@@ -943,6 +951,7 @@ onBeforeUnmount(() => {
           class="mt-2"
           submit-label="Lưu hồ sơ"
           :secret-note="me?.secretNote"
+          :persona-tags="me?.personaTags ?? []"
           :show-persona="room.config.tableType === 'deck'"
           :busy="false"
           @submit="onProfileSubmit"
@@ -975,9 +984,10 @@ onBeforeUnmount(() => {
                 <span v-else>🍻 Chơi theo luật bàn</span>
                 · {{ player.isOnline ? 'Online' : 'Offline' }}
               </p>
-              <p v-if="player.personaTags?.length || player.secretNote" class="mt-1 flex flex-wrap gap-1 text-xs font-semibold">
+              <p v-if="player.personaTags?.length || (player.secretNote && player.id === uid)" class="mt-1 flex flex-wrap gap-1 text-xs font-semibold">
                 <span v-for="tag in player.personaTags" :key="tag" class="rounded-full bg-violet-500/20 px-2 py-0.5 text-violet-100">{{ tag }}</span>
-                <span v-if="player.secretNote" class="rounded-full bg-white/10 px-2 py-0.5 text-zinc-200">🕵️ Đã gửi mật báo</span>
+                <!-- Own row only: a public badge would name the informant -->
+                <span v-if="player.secretNote && player.id === uid" class="rounded-full bg-white/10 px-2 py-0.5 text-zinc-200">🕵️ Bạn đã gửi mật báo (chỉ bạn thấy)</span>
               </p>
             </div>
             <button
@@ -997,14 +1007,15 @@ onBeforeUnmount(() => {
           v-if="isHost && room.config.tableType === 'deck'"
           class="mt-4"
           :vibe="room.config.vibe"
-          :deck-size="room.config.deckSize"
+          v-model:busy="isDirecting"
+          :mixed-count="previewDeckSize(room, false)"
           :players="seatedPlayers"
           :table-mode="tableMode"
           :cards="room.aiCards"
           :ai-director-only="Boolean(room.config.aiDirectorOnly)"
           :scenario-brief="room.config.scenarioBrief"
           :disabled="isProcessing || isActionLocked"
-          @apply="onScenario"
+          :save="onScenario"
         />
 
         <!-- Vùng thao tác 1/3 dưới, luôn trong tầm tay dù bảng Đạo Diễn dài -->
@@ -1028,12 +1039,14 @@ onBeforeUnmount(() => {
             v-if="isHost"
             type="button"
             class="min-h-14 w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 text-base font-black text-zinc-950 shadow-lg transition active:translate-y-0.5 disabled:opacity-40"
-            :disabled="activePlayers.length < 2 || isProcessing"
+            :disabled="activePlayers.length < 2 || isProcessing || isDirecting"
             @click="onStartGame"
           >
             {{
               activePlayers.length < 2
                 ? 'Cần ít nhất 2 người để bắt đầu'
+                : isDirecting
+                  ? '🎬 Chờ AI viết xong...'
                 : isProcessing
                   ? 'Đang xào bài...'
                   : `🃏 Bắt đầu lật kèo (${activePlayers.length} người)`

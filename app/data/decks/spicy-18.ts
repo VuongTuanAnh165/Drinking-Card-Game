@@ -919,4 +919,223 @@ export const SPICY_18_CARDS: Card[] = [
     content:
       'Trong 25 giây, {player} phải khen liên tục những nét quyến rũ khác nhau của từng người trên bàn, không trùng lặp. Vấp là phạt!',
   },
+
+  // Lá chơi được qua camera: giữ bàn online đủ ván 40 lá ở mọi bộ lọc
+  {
+    id: 'spicy-081',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 1,
+    penaltyWeight: 1,
+    title: 'Ai Từng Nhắn Nhầm Lúc Say',
+    content:
+      'Ai từng nhắn tin tình cảm lúc ngà ngà say rồi sáng dậy chỉ muốn thu hồi thì giơ tay nhận phạt. Không ai nhận thì cả bàn cùng uống!',
+  },
+  {
+    id: 'spicy-082',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Cược 1-2-3: Nhắn Trước Hay Chờ',
+    content:
+      'Đếm 1-2-3, giơ 1 ngón nếu sau buổi hẹn đầu bạn nhắn trước, 2 ngón nếu bạn ngồi chờ người ta nhắn. Phe ít hơn chịu phạt, hòa thì cùng uống!',
+  },
+  {
+    id: 'spicy-083',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Đoạn Chat Giấu Kỹ',
+    content:
+      'Ai đang có một đoạn chat phải ẩn hoặc tắt thông báo vì sợ người khác thấy thì tự giác uống. Chối mà bị bắt quả tang thì uống gấp đôi!',
+  },
+  {
+    id: 'spicy-084',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Cược 1-2-3: Say Nắng Có Tội Không',
+    content:
+      'Đếm 1-2-3, giơ 1 ngón nếu "say nắng trong đầu đã là có lỗi", 2 ngón nếu "chưa làm gì thì chưa có lỗi". Phe ít hơn chịu phạt, hòa thì cùng uống!',
+  },
+  {
+    id: 'spicy-085',
+    type: 'group',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Hội Còn Giữ Ảnh Người Cũ',
+    content:
+      'Ai vẫn còn ít nhất 1 tấm ảnh người cũ trong máy thì uống 2 ngụm. Xóa ngay trước mặt cả bàn thì được miễn!',
+  },
+  {
+    id: 'spicy-086',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 1,
+    penaltyWeight: 1,
+    requiresVote: true,
+    title: 'Bạn Nguy Hiểm Lắm',
+    content:
+      '{player} nhìn thẳng vào mắt {randomPlayer} (hoặc ống kính) và nói "Tối nay bạn nguy hiểm lắm" thật tỉnh. {player} bật cười trước là chịu phạt!',
+  },
+  {
+    id: 'spicy-087',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 1,
+    penaltyWeight: 1,
+    title: 'Tấm Ảnh Cuốn Hút Nhất',
+    content:
+      '{player} chọn tấm ảnh tự thấy mình cuốn hút nhất trong máy, giơ lên 5 giây và đọc một câu thả thính làm chú thích. Không dám giơ thì chịu phạt!',
+  },
+  {
+    id: 'spicy-088',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Bài Hát Lúc Nhớ Một Người',
+    content:
+      '{player} bật 10 giây bài hát hay nghe khi nhớ một người và tả người đó bằng đúng 3 từ. Giấu bài hoặc giấu người đều phải uống!',
+  },
+  {
+    id: 'spicy-089',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    requiresVote: true,
+    title: 'Tin Thoại Hai Giờ Sáng',
+    content:
+      '{player} thu tin nhắn thoại câu "Ngủ chưa, tự nhiên thấy nhớ" bằng giọng khẽ nhất rồi phát cho cả bàn nghe. Không ai rung rinh thì chịu phạt!',
+  },
+  {
+    id: 'spicy-090',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Câu Thả Thính Gần Nhất',
+    content:
+      '{player} đọc nguyên văn câu thả thính gần nhất mình từng gửi đi, được giấu tên người nhận. Không có hoặc không dám đọc thì uống!',
+  },
+  {
+    id: 'spicy-091',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    timerSeconds: 20,
+    title: 'Người Lạ Ở Quầy Bar',
+    content:
+      '{player} có 20 giây làm quen {nextPlayer} như hai người lạ ở quầy bar. Hết giờ mà {nextPlayer} vẫn chưa muốn cho số thì {player} chịu phạt!',
+  },
+  {
+    id: 'spicy-092',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    timerSeconds: 15,
+    title: 'Thú Nhận Có Đồng Hồ',
+    content:
+      'Trong 15 giây, {player} kể điều táo bạo nhất từng làm vì một người mình mê. Ấp úng tới hết giờ thì chịu phạt!',
+  },
+  {
+    id: 'spicy-093',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Chấm Điểm Khó Cưỡng',
+    content:
+      '{player} chấm độ "khó cưỡng" tối nay của {oppositeGender} từ 1 đến 10 và nêu đúng 1 lý do khiến điểm chưa tròn 10. Né câu này thì uống 2 ngụm!',
+  },
+  {
+    id: 'spicy-094',
+    type: 'dare',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    requiresVote: true,
+    title: 'Lời Mời Không Nói Thẳng',
+    content:
+      '{player} rủ {randomPlayer} gặp riêng mà không được dùng chữ "đi", "hẹn" hay "gặp". Cả bàn nghe không ra lời mời thì chịu phạt!',
+  },
+  {
+    id: 'spicy-095',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 1,
+    penaltyWeight: 1,
+    title: 'Khen Bạo Hơn Câu Trước',
+    content:
+      '{player} và {nextPlayer} thay phiên khen nét quyến rũ của nhau, câu sau phải bạo hơn câu trước. Ai cười ngượng hoặc bí trước thì uống!',
+  },
+  {
+    id: 'spicy-096',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Chuyện Tình Thật Hay Bịa',
+    content:
+      '{player} kể 1 chuyện tình trường, {randomPlayer} đoán là thật hay bịa. Đoán trật thì {randomPlayer} uống, đoán trúng thì {player} uống!',
+  },
+  {
+    id: 'spicy-097',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    title: 'Đọc Vị Gu Người Yêu',
+    content:
+      '{player} và {oppositeGender} lần lượt đoán gu người yêu của nhau, mỗi người 1 câu. Ai đoán xa sự thật hơn thì chịu phạt!',
+  },
+  {
+    id: 'spicy-098',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Câu Hỏi Không Được Né',
+    content:
+      '{player} và {randomPlayer} thay phiên hỏi nhau về chuyện tình cảm, phải đáp trong 5 giây. Ai né câu hỏi trước thì uống 2 ngụm!',
+  },
+  {
+    id: 'spicy-099',
+    type: 'duel',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    title: 'Giọng Ai Nguy Hiểm Hơn',
+    content:
+      '{player} và {nextPlayer} thay phiên nói câu "Về tới nhà nhắn mình nhé" bằng giọng quyến rũ nhất. Ai bật cười trước thì chịu phạt!',
+  },
+  {
+    id: 'spicy-100',
+    type: 'time_bomb',
+    vibe: 'spicy_18',
+    intensity: 2,
+    penaltyWeight: 2,
+    timerSeconds: 20,
+    title: 'Bom Trên Mức Tình Bạn',
+    content:
+      'Xoay vòng kể nhanh 1 dấu hiệu hai người đang "trên mức tình bạn" rồi đẩy lượt! Ai trùng ý hoặc giữ lượt lúc bom nổ thì uống.',
+  },
+  {
+    id: 'spicy-101',
+    type: 'time_bomb',
+    vibe: 'spicy_18',
+    intensity: 3,
+    penaltyWeight: 3,
+    timerSeconds: 22,
+    title: 'Bom Cớ Nhắn Tin Lúc Khuya',
+    content:
+      'Xoay vòng nói nhanh 1 cái cớ để nhắn cho người mình thích lúc nửa đêm! Ai bí hoặc giữ lượt lúc bom nổ thì uống 2 ngụm.',
+  },
 ]

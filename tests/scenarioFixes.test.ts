@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createInitialGameState, createPlayerEntity } from '~/composables/useGameEngine'
 import { resolveCardVariables } from '~/composables/useSeededShuffle'
 import { getDeckForConfig } from '~/data/decks'
-import { planLobbyScenario, planStartGame, roomToGameState } from '~/utils/roomSync'
+import { planLobbyScenario, planStartGame, previewDeckSize, roomToGameState } from '~/utils/roomSync'
 import { countActs, toAiPlayers } from '~/utils/scenario'
 import { AiGenerateInputSchema } from '~~/shared/schemas/gameSchemas'
 import { buildUserPrompt, staticSmartMatch } from '~~/server/utils/aiFallback'
@@ -131,5 +131,28 @@ describe('Kịch bản AI ở phòng chờ', () => {
     const sent = toAiPlayers([{ ...players[0]!, personaTags: ['💸 Cháy túi'], secretNote: 'Nợ 200k' }, players[1]!])
     expect(sent).toEqual([{ name: 'a', isNonAlcohol: false, personaTags: ['💸 Cháy túi'], secretNote: 'Nợ 200k' }, { name: 'b', isNonAlcohol: false }])
     expect(AiGenerateInputSchema.safeParse({ ...body, players: sent }).success).toBe(true)
+  })
+})
+
+describe('Bàn online 2 người', () => {
+  it('phòng chờ báo đúng số lá sẽ chơi', () => {
+    const room = lobbyRoom()
+    const narrow = { ...room, config: { ...room.config, vibe: 'spicy_18', deckFilter: 'do_or_drink', enableVideoCall: true } } as GameRoom
+    const played = roomToGameState({ ...narrow, ...planStartGame(narrow, 'a', 1) }).deck.length
+    expect(previewDeckSize(narrow)).toBe(played)
+    expect(played).toBeLessThan(60)
+    expect(previewDeckSize({ ...narrow, playerOrder: ['a'] })).toBe(60)
+  })
+
+  it.each(['chill', 'party', 'couple', 'spicy_18'] as const)('%s: mọi bộ lọc vẫn đủ ván 40 lá', (vibe) => {
+    for (const filter of ['classic', 'truth_or_drink', 'do_or_drink'] as const) {
+      const count = getDeckForConfig(vibe, filter, { playerCount: 2, isRemote: true }).length
+      expect(count, `${vibe}/${filter}`).toBeGreaterThanOrEqual(40)
+    }
+  })
+
+  it('lá đảo chiều không nói {nextPlayer} bị hụt lượt (tên được tính sau khi đã đảo)', () => {
+    const party = getDeckForConfig('party', 'classic')
+    expect(party.find((c) => c.id === 'party-059')?.content).not.toContain('{nextPlayer}')
   })
 })

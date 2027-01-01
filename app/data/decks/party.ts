@@ -649,7 +649,7 @@ export const PARTY_CARDS: Card[] = [
     intensity: 2,
     title: 'Cú Bẻ Lái Gắt',
     content:
-      'Đảo ngược chiều xoay bàn tiệc ngay lập tức! {nextPlayer} tưởng sắp tới lượt thì hụt, người vừa xong lượt trước {player} quay lại đón sóng.',
+      'Đảo ngược chiều xoay bàn tiệc ngay lập tức! Ai vừa xong lượt trước {player} tưởng được nghỉ thì quay lại đón sóng tiếp theo.',
     functionEffect: 'reverse',
   },
   {
@@ -927,7 +927,7 @@ export const PARTY_CARDS: Card[] = [
     intensity: 2,
     title: 'Ai Hiểu Ai Hơn',
     content:
-      '{player} và {oppositeGender} đếm 1-2-3 rồi cùng nói to điều đối phương sợ bị cả bàn biết nhất. Ai đoán trật chịu phạt, trật cả đôi thì cùng uống!',
+      '{player} và {oppositeGender} đếm 1-2-3 rồi cùng nói to điều đối phương sợ bị cả bàn biết nhất. Ai đoán xa sự thật hơn thì chịu phạt!',
     penaltyWeight: 2,
   },
   {
@@ -958,7 +958,7 @@ export const PARTY_CARDS: Card[] = [
     intensity: 3,
     title: 'Tâm Linh Tương Thông',
     content:
-      '{player} bắt cặp đấu cùng {randomPlayer}: cả bàn hô 1 chủ đề, hai bạn phải hô cùng 1 đáp án sau 3 tiếng đếm; lệch là cả hai chịu phạt!',
+      '{player} bắt cặp đấu cùng {randomPlayer}: cả bàn hô 1 chủ đề, hai bạn phải hô cùng 1 đáp án sau 3 tiếng đếm; lệch thì người hô chậm hơn chịu phạt!',
     penaltyWeight: 3,
   },
   {
