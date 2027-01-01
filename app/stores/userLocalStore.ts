@@ -27,6 +27,8 @@ export interface AudioPrefs {
   sfxEnabled: boolean
   bgmEnabled: boolean
   hapticsEnabled: boolean
+  ttsAutoRead?: boolean
+  ttsPreferCloud?: boolean
 }
 
 const MAX_PLAYED_HISTORY = 240
@@ -61,6 +63,8 @@ export const useUserLocalStore = defineStore('userLocal', {
       sfxEnabled: true,
       bgmEnabled: false,
       hapticsEnabled: true,
+      ttsAutoRead: false,
+      ttsPreferCloud: false,
     } as AudioPrefs,
     ageVerified: false,
   }),

@@ -185,6 +185,7 @@ export const RoomConfigInputSchema = z.object({
   deckSize: z.union([z.literal(25), z.literal(40), z.literal(60)]),
   defaultPenalty: PenaltyTypeSchema,
   useCustomDeckOnly: z.boolean().optional(),
+  enableVideoCall: z.boolean().optional(),
   kingsCupCustomRules: z
     .partialRecord(
       CardRankSchema,
@@ -259,3 +260,18 @@ export const AiGeneratedCardsArraySchema = z
   .array(CardSchema)
   .min(1, 'AI không trả về lá bài hợp lệ nào.')
   .max(25)
+
+export const CallTokenInputSchema = z.object({
+  roomCode: z.string().trim().regex(ROOM_CODE_REGEX, 'Mã phòng không hợp lệ.'),
+  role: z.enum(['player', 'screen']).default('player'),
+  preferFallback: z.boolean().optional(),
+}).strict()
+
+export const TtsSpeakInputSchema = z.object({
+  text: SafeTextSchema.pipe(
+    z
+      .string()
+      .min(3, 'Nội dung đọc quá ngắn.')
+      .max(320, 'Nội dung đọc tối đa 320 ký tự.'),
+  ),
+}).strict()

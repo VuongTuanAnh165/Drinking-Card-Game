@@ -25,6 +25,16 @@ export default defineNuxtConfig({
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
       },
     },
+    '/room/**': {
+      headers: {
+        'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()',
+      },
+    },
+    '/screen/**': {
+      headers: {
+        'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()',
+      },
+    },
     '/sw.js': { headers: { 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' } },
     '/manifest.webmanifest': {
       headers: { 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json' },
@@ -54,8 +64,15 @@ export default defineNuxtConfig({
   runtimeConfig: {
     geminiApiKey: process.env.GEMINI_API_KEY || '',
     geminiModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    geminiTtsModel: process.env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
     groqApiKey: process.env.GROQ_API_KEY || '',
     openrouterApiKey: process.env.OPENROUTER_API_KEY || '',
+    elevenlabsApiKey: process.env.ELEVENLABS_API_KEY || '',
+    elevenlabsVoiceId: process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM',
+    livekitApiKey: process.env.LIVEKIT_API_KEY || '',
+    livekitApiSecret: process.env.LIVEKIT_API_SECRET || '',
+    meteredAppName: process.env.METERED_APP_NAME || '',
+    meteredApiKey: process.env.METERED_API_KEY || '',
     firebaseClientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',
     firebasePrivateKey: process.env.FIREBASE_PRIVATE_KEY || '',
     turnstileSecretKey: process.env.NUXT_TURNSTILE_SECRET_KEY || '',
@@ -68,6 +85,7 @@ export default defineNuxtConfig({
       firebaseAppId: process.env.NUXT_PUBLIC_FIREBASE_APP_ID || '',
       turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || '',
       gtagId: process.env.NUXT_PUBLIC_GTAG_ID || '',
+      livekitUrl: process.env.NUXT_PUBLIC_LIVEKIT_URL || process.env.LIVEKIT_URL || '',
     },
   },
 

@@ -35,18 +35,24 @@ let wakeLockSentinel: WakeLockSentinel | null = null
 const isAudioUnlocked = ref(false)
 const smartAudioMutedByScreen = ref(false)
 const screenAudioOverride = ref(false)
+const isCallAudioActive = ref(false)
 const isWakeLockActive = ref(false)
 
-// iOS 17+: 'ambient' mixes our SFX over Spotify/Apple Music instead of pausing it
-function preferAmbientAudioSession() {
+// iOS 17+: 'ambient' mixes SFX over Spotify; 'play-and-record' is required while WebRTC mic is open
+function setIosAudioSession(type: 'ambient' | 'play-and-record') {
+  if (typeof navigator === 'undefined') return
   const nav = navigator as unknown as { audioSession?: { type: string } }
-  if (nav.audioSession && nav.audioSession.type !== 'ambient') {
+  if (nav.audioSession && nav.audioSession.type !== type) {
     try {
-      nav.audioSession.type = 'ambient'
+      nav.audioSession.type = type
     } catch {
       // Read-only on some engines
     }
   }
+}
+
+function preferAmbientAudioSession() {
+  setIosAudioSession(isCallAudioActive.value ? 'play-and-record' : 'ambient')
 }
 
 function getAudioContext(): AudioContext | null {
@@ -153,7 +159,7 @@ function getSfxBus(ctx: AudioContext): GainNode {
   limiter.attack.value = 0.003
   limiter.release.value = 0.18
   const gain = ctx.createGain()
-  gain.gain.value = 0.85
+  gain.gain.value = isCallAudioActive.value ? 0.35 : 0.85
   gain.connect(limiter)
   limiter.connect(ctx.destination)
   sfxBus = gain
@@ -352,6 +358,7 @@ export function useSoundAndHaptics(defaultTheme: AudioTheme = 'party') {
         isAudioUnlocked.value &&
         userStore.audioPrefs.bgmEnabled &&
         !isEffectiveAudioMuted.value &&
+        !isCallAudioActive.value &&
         !activeBgmNodes
       ) {
         startProceduralBgm(activeTheme.value)
@@ -393,18 +400,37 @@ export function useSoundAndHaptics(defaultTheme: AudioTheme = 'party') {
 
   function setBgmTheme(theme: AudioTheme) {
     activeTheme.value = theme
-    if (userStore.audioPrefs.bgmEnabled && !isEffectiveAudioMuted.value && isAudioUnlocked.value) {
+    if (
+      userStore.audioPrefs.bgmEnabled &&
+      !isEffectiveAudioMuted.value &&
+      !isCallAudioActive.value &&
+      isAudioUnlocked.value
+    ) {
       startProceduralBgm(theme)
     }
   }
 
   function syncBgmPlayback() {
-    if (userStore.audioPrefs.bgmEnabled && !isEffectiveAudioMuted.value) {
+    if (userStore.audioPrefs.bgmEnabled && !isEffectiveAudioMuted.value && !isCallAudioActive.value) {
       void unlockAudio().then((ok) => {
         if (ok) startProceduralBgm(activeTheme.value)
       })
     } else {
       stopProceduralBgm()
+    }
+  }
+
+  /** Switches iOS audio session & ducks SFX while WebRTC call is active so game audio never echoes into mic. */
+  function setCallAudioActive(active: boolean) {
+    isCallAudioActive.value = active
+    setIosAudioSession(active ? 'play-and-record' : 'ambient')
+    if (sfxBus) {
+      sfxBus.gain.value = active ? 0.35 : 0.85
+    }
+    if (active) {
+      stopProceduralBgm()
+    } else {
+      syncBgmPlayback()
     }
   }
 
@@ -473,6 +499,7 @@ export function useSoundAndHaptics(defaultTheme: AudioTheme = 'party') {
   return {
     isAudioUnlocked,
     isWakeLockActive,
+    isCallAudioActive,
     smartAudioMutedByScreen,
     screenAudioOverride,
     isEffectiveAudioMuted,
@@ -481,6 +508,7 @@ export function useSoundAndHaptics(defaultTheme: AudioTheme = 'party') {
     vibrate,
     setBgmTheme,
     syncBgmPlayback,
+    setCallAudioActive,
     setSmartMutedByScreen,
     setScreenAudioOverride,
     requestWakeLock,

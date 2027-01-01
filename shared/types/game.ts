@@ -1,3 +1,5 @@
+import type { CallProvider } from './call'
+
 export type TableType = 'deck' | 'kings_cup'
 export type DeckFilter = 'classic' | 'truth_or_drink' | 'do_or_drink'
 export type VibeLevel = 'chill' | 'party' | 'couple' | 'spicy_18'
@@ -131,7 +133,10 @@ export interface GameRoom {
     defaultPenalty: PenaltyType
     kingsCupCustomRules?: Partial<Record<CardRank, Pick<KingsCupRuleConfig, 'title' | 'content'>>>
     useCustomDeckOnly?: boolean
+    enableVideoCall?: boolean
   }
+  callProvider?: CallProvider
+  callFallbackReason?: string | null
   playersMap: Record<string, Player>
   playerOrder: string[]
   turnDirection: 1 | -1
