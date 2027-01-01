@@ -90,6 +90,30 @@
           </div>
 
           <div class="flex items-center gap-1.5">
+            <button
+              v-if="showSpeakButton && isFlipped"
+              type="button"
+              class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl border px-2 text-xs font-extrabold transition active:scale-95"
+              :class="
+                isSpeaking
+                  ? 'border-cyan-300 bg-cyan-400/25 text-cyan-100'
+                  : 'border-white/15 bg-white/10 text-zinc-100 hover:border-cyan-300/60'
+              "
+              :aria-label="isSpeaking ? 'Dừng đọc lá bài' : 'Nghe MC đọc lá bài'"
+              :aria-pressed="isSpeaking"
+              @pointerdown.stop
+              @touchstart.stop
+              @click.stop="emit('toggleSpeak')"
+            >
+              <span v-if="isLoadingSpeech" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-cyan-300" />
+              <span v-else-if="isSpeaking" class="inline-flex items-end gap-0.5 h-3.5">
+                <span class="tts-bar h-3 w-0.5 rounded-full bg-cyan-200" />
+                <span class="tts-bar tts-bar-2 h-3.5 w-0.5 rounded-full bg-cyan-200" />
+                <span class="tts-bar tts-bar-3 h-2.5 w-0.5 rounded-full bg-cyan-200" />
+              </span>
+              <span v-else>🔊</span>
+            </button>
+
             <span
               v-if="card.rank && card.suit"
               class="rounded-xl border border-white/15 bg-white/10 px-2.5 py-1 text-sm font-black"
@@ -248,6 +272,10 @@ const props = withDefaults(
     /** Empty label = that swipe direction does nothing for this card */
     swipeRightLabel?: string
     swipeLeftLabel?: string
+    /** Show 1-tap MC Vietnamese text-to-speech button on the flipped card face */
+    showSpeakButton?: boolean
+    isSpeaking?: boolean
+    isLoadingSpeech?: boolean
   }>(),
   {
     canInteract: true,
@@ -257,6 +285,9 @@ const props = withDefaults(
     showPhases: true,
     swipeRightLabel: '',
     swipeLeftLabel: '',
+    showSpeakButton: false,
+    isSpeaking: false,
+    isLoadingSpeech: false,
   },
 )
 
@@ -264,6 +295,7 @@ const emit = defineEmits<{
   flip: []
   swipeComplete: []
   swipePenalty: []
+  toggleSpeak: []
 }>()
 
 const gestureSurfaceRef = ref<HTMLElement | null>(null)

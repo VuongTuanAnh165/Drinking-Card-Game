@@ -121,6 +121,47 @@
             {{ userStore.audioPrefs.hapticsEnabled ? 'BẬT' : 'TẮT' }}
           </span>
         </button>
+
+        <div class="rounded-xl border border-white/10 bg-white/[0.03] p-2 space-y-2">
+          <button
+            type="button"
+            class="flex min-h-12 w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition active:translate-y-0.5"
+            :class="
+              userStore.audioPrefs.ttsAutoRead
+                ? 'border-violet-400/50 bg-violet-500/15 text-white'
+                : 'border-white/10 bg-white/5 text-zinc-400'
+            "
+            @click="toggleTtsAutoRead"
+          >
+            <div>
+              <p class="text-sm font-bold">
+                🗣️ MC tự đọc bài
+              </p>
+              <p class="text-[11px] text-zinc-400">
+                Tự đọc to khi lật thẻ · 0đ
+              </p>
+            </div>
+            <span class="text-xs font-extrabold uppercase">
+              {{ userStore.audioPrefs.ttsAutoRead ? 'BẬT' : 'TẮT' }}
+            </span>
+          </button>
+
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-[11px] font-semibold text-zinc-400">Nguồn giọng đọc:</span>
+            <button
+              type="button"
+              class="min-h-9 rounded-lg border px-2.5 text-[11px] font-extrabold transition"
+              :class="
+                userStore.audioPrefs.ttsPreferCloud
+                  ? 'border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-100'
+                  : 'border-cyan-400/40 bg-cyan-500/10 text-cyan-100'
+              "
+              @click="toggleTtsVoiceMode"
+            >
+              {{ userStore.audioPrefs.ttsPreferCloud ? '✨ MC AI (Cloud)' : '⚡ Giọng máy (0ms)' }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -176,6 +217,16 @@ function toggleHaptics() {
   const next = !userStore.audioPrefs.hapticsEnabled
   userStore.setAudioPrefs({ hapticsEnabled: next })
   if (next) vibrate(25)
+}
+
+function toggleTtsAutoRead() {
+  const next = !userStore.audioPrefs.ttsAutoRead
+  userStore.setAudioPrefs({ ttsAutoRead: next })
+  if (next) playSfx('clink')
+}
+
+function toggleTtsVoiceMode() {
+  userStore.setAudioPrefs({ ttsPreferCloud: !userStore.audioPrefs.ttsPreferCloud })
 }
 
 async function toggleScreenOverride() {

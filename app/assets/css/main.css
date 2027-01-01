@@ -278,6 +278,29 @@ button[aria-busy="true"]::after {
   animation: spin-cw 6s linear infinite reverse;
 }
 
+@keyframes tts-wave {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.tts-bar {
+  transform-origin: bottom;
+  animation: tts-wave 0.65s ease-in-out infinite;
+}
+
+.tts-bar-2 {
+  animation-delay: 0.16s;
+}
+
+.tts-bar-3 {
+  animation-delay: 0.32s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .holo-shimmer::after,
   .animate-shake,
@@ -285,6 +308,7 @@ button[aria-busy="true"]::after {
   .animate-breathe,
   .animate-orbit,
   .animate-orbit-reverse,
+  .tts-bar,
   button[aria-busy="true"]::after {
     animation: none !important;
   }
