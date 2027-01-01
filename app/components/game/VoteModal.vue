@@ -8,6 +8,7 @@
   >
     <template #body>
       <div v-if="vote" class="space-y-4">
+        <slot name="spotlight" />
         <!-- Đếm ngược 8s cục bộ: chỉ scaleX, không phụ thuộc đồng hồ máy khác -->
         <div>
           <div class="flex items-baseline justify-between">

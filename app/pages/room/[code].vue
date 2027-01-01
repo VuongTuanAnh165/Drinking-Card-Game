@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useIntervalFn, useNow, useOnline, useSessionStorage } from '@vueuse/core'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { type ComponentPublicInstance, computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ActiveRulesBar from '~/components/game/ActiveRulesBar.vue'
 import EndGameAwards from '~/components/game/EndGameAwards.vue'
 import GroupPenaltyPicker from '~/components/game/GroupPenaltyPicker.vue'
@@ -16,8 +16,15 @@ import AiPromptModal from '~/components/lobby/AiPromptModal.vue'
 import ProfileQuickForm from '~/components/lobby/ProfileQuickForm.vue'
 import QrInviteModal from '~/components/lobby/QrInviteModal.vue'
 import AudioController from '~/components/ui/AudioController.vue'
+import VideoCallBar from '~/components/call/VideoCallBar.vue'
+import VideoGalleryDrawer from '~/components/call/VideoGalleryDrawer.vue'
+import VideoSpotlightPip from '~/components/call/VideoSpotlightPip.vue'
+import VideoTile from '~/components/call/VideoTile.vue'
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
+import { useCardNarrator } from '~/composables/useCardNarrator'
 import { useFirebaseRoom } from '~/composables/useFirebaseRoom'
+import { useVideoCall } from '~/composables/useVideoCall'
+import { resolvePlayerPenalty } from '~/data/penalties'
 import {
   type GameState,
   advanceTurn,
@@ -87,6 +94,24 @@ const {
 } = useSoundAndHaptics()
 const firebaseRoom = useFirebaseRoom()
 const { room, uid, me, isHost, gameState, error, actionError, isLoading, isProcessing } = firebaseRoom
+const narrator = useCardNarrator()
+const videoCall = useVideoCall({
+  room,
+  uid,
+  role: 'player',
+  currentTurnUid: computed(() => gameState.value?.currentTurnUid ?? null),
+})
+const isGalleryOpen = ref(false)
+const isVideoRoom = computed(() => Boolean(room.value?.config.enableVideoCall))
+const remoteAudioParticipants = computed(() =>
+  videoCall.participants.value.filter((p) => !p.isLocal && Boolean(p.audioStream)),
+)
+
+function bindRemoteAudio(el: Element | ComponentPublicInstance | null, stream: MediaStream | null) {
+  if (!(el instanceof HTMLAudioElement)) return
+  if (el.srcObject !== stream) el.srcObject = stream
+  if (stream) el.play().catch(() => undefined)
+}
 
 const code = computed(() => String(route.params.code ?? '').toUpperCase())
 usePageSeo({
@@ -234,6 +259,8 @@ async function onStartGame() {
 }
 
 async function leaveRoom() {
+  narrator.stopSpeaking()
+  await videoCall.leaveCall()
   // Leaving the lobby frees the seat (no ghost player); mid-game seats stay for reconnect / Skip AFK
   if (room.value?.status === 'lobby' && me.value && me.value.status !== 'quit') await firebaseRoom.quitLobbySeat(uid.value)
   firebaseRoom.leave()
@@ -301,6 +328,11 @@ const shieldHolder = computed<Player | null>(() =>
   shieldPrompt.value && gameState.value ? (gameState.value.playersMap[shieldPrompt.value.holderUid] ?? null) : null,
 )
 const activeVote = computed<VoteSession | null>(() => gameState.value?.activeVote ?? null)
+const voteTargetParticipant = computed(() => {
+  const targetUid = activeVote.value?.targetPlayerId
+  if (!targetUid || !videoCall.isInCall.value) return null
+  return videoCall.participants.value.find((p) => p.uid === targetUid) ?? null
+})
 const voteEligibleUids = computed(() =>
   gameState.value && activeVote.value ? eligibleVoterUids(gameState.value, activeVote.value) : [],
 )
@@ -312,7 +344,8 @@ const isAnyModalOpen = computed(
     Boolean(shieldPrompt.value) ||
     Boolean(activeVote.value) ||
     isDrawerOpen.value ||
-    isHotAiOpen.value,
+    isHotAiOpen.value ||
+    isGalleryOpen.value,
 )
 const waitingText = computed(() => {
   const name = currentPlayer.value ? `${currentPlayer.value.avatar} ${currentPlayer.value.name}` : 'người chơi'
@@ -582,6 +615,57 @@ function onEndGame() {
 
 const awards = computed(() => (gameState.value ? computeEndGameAwards(gameState.value) : []))
 
+// ---------- MC Đọc bài Tiếng Việt (tự dừng khi đổi thẻ & tự mute mềm mic khi đang gọi) ----------
+const speechParams = computed(() => {
+  const g = gameState.value
+  const res = resolved.value
+  const player = currentPlayer.value
+  if (!g || !res || !player) return null
+  const pen = resolvePlayerPenalty(player, g.config.defaultPenalty, res.card.penaltyWeight ?? 2, res.card.id.length)
+  return {
+    card: res.card,
+    resolvedTitle: res.resolvedTitle,
+    resolvedContent: res.resolvedContent,
+    penaltyText: pen.text,
+  }
+})
+
+let autoSpeakTimer: ReturnType<typeof setTimeout> | null = null
+function clearAutoSpeak() {
+  if (autoSpeakTimer !== null) {
+    clearTimeout(autoSpeakTimer)
+    autoSpeakTimer = null
+  }
+}
+
+function onToggleSpeak() {
+  if (!speechParams.value) return
+  narrator.toggleCardSpeech(speechParams.value)
+}
+
+watch(
+  () => narrator.lastError.value,
+  (msg) => {
+    if (msg) toast.add({ title: msg, color: 'neutral' })
+  },
+)
+
+watch(
+  () => [gameState.value?.isCardFlipped, resolved.value?.card.id, gameState.value?.status] as const,
+  ([flipped, cardId, status], prev) => {
+    clearAutoSpeak()
+    if (!flipped || status !== 'playing' || cardId !== prev?.[1]) {
+      narrator.stopSpeaking()
+    }
+    if (flipped && status === 'playing' && !prev?.[0] && userStore.audioPrefs.ttsAutoRead && speechParams.value) {
+      const snapshot = speechParams.value
+      autoSpeakTimer = setTimeout(() => {
+        void narrator.speakCard(snapshot)
+      }, 320)
+    }
+  },
+)
+
 // ---------- Đồng bộ hiệu ứng trên mọi máy ----------
 function shakeScreen() {
   isShaking.value = true
@@ -689,6 +773,9 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  clearAutoSpeak()
+  narrator.stopSpeaking()
+  void videoCall.leaveCall()
   void releaseWakeLock()
   // Audio routing state is app-wide: leaving the room must not keep 1-device play muted
   screenAudioOverride.value = false
@@ -808,6 +895,30 @@ onBeforeUnmount(() => {
           <p class="font-mono text-5xl font-black tracking-[0.25em] text-white">{{ room.id }}</p>
           <p class="mt-1 text-xs text-zinc-300">{{ configSummary }}</p>
         </button>
+
+        <VideoCallBar
+          v-if="isVideoRoom"
+          class="mt-3"
+          :render-audio-sink="false"
+          :connection-state="videoCall.connectionState.value"
+          :provider="videoCall.provider.value"
+          :max-peers="videoCall.maxPeers.value"
+          :participants="videoCall.participants.value"
+          :mic-enabled="videoCall.micEnabled.value"
+          :cam-enabled="videoCall.camEnabled.value"
+          :is-watcher="videoCall.isWatcher.value"
+          :is-busy="videoCall.isBusy.value"
+          :is-in-app-warning="videoCall.isInAppWarning.value"
+          :error="videoCall.error.value"
+          :fallback-notice="videoCall.fallbackNotice.value"
+          @join="videoCall.joinCall()"
+          @join-watcher="videoCall.joinAsWatcher()"
+          @leave="videoCall.leaveCall()"
+          @toggle-mic="videoCall.toggleMic()"
+          @toggle-cam="videoCall.toggleCam()"
+          @switch-camera="videoCall.switchCamera()"
+          @open-gallery="isGalleryOpen = true"
+        />
 
         <div class="mt-4 flex items-center justify-between">
           <p class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
@@ -944,14 +1055,38 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- Kết thúc: Bảng Phong Thần -->
-      <EndGameAwards
-        v-else-if="phase === 'finished'"
-        :awards="awards"
-        :players="orderedPlayers"
-        :final-notice="lastNotice"
-        @play-again="router.push('/setup?mode=room')"
-        @go-home="leaveRoom"
-      />
+      <div v-else-if="phase === 'finished'" class="flex flex-1 flex-col">
+        <div v-if="isVideoRoom && videoCall.isInCall.value" class="mx-auto w-full max-w-md px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <VideoCallBar
+            :render-audio-sink="false"
+            :connection-state="videoCall.connectionState.value"
+            :provider="videoCall.provider.value"
+            :max-peers="videoCall.maxPeers.value"
+            :participants="videoCall.participants.value"
+            :mic-enabled="videoCall.micEnabled.value"
+            :cam-enabled="videoCall.camEnabled.value"
+            :is-watcher="videoCall.isWatcher.value"
+            :is-busy="videoCall.isBusy.value"
+            :is-in-app-warning="videoCall.isInAppWarning.value"
+            :error="videoCall.error.value"
+            :fallback-notice="videoCall.fallbackNotice.value"
+            @join="videoCall.joinCall()"
+            @join-watcher="videoCall.joinAsWatcher()"
+            @leave="videoCall.leaveCall()"
+            @toggle-mic="videoCall.toggleMic()"
+            @toggle-cam="videoCall.toggleCam()"
+            @switch-camera="videoCall.switchCamera()"
+            @open-gallery="isGalleryOpen = true"
+          />
+        </div>
+        <EndGameAwards
+          :awards="awards"
+          :players="orderedPlayers"
+          :final-notice="lastNotice"
+          @play-again="router.push('/setup?mode=room')"
+          @go-home="leaveRoom"
+        />
+      </div>
 
       <!-- Bàn chơi -->
       <div
@@ -993,7 +1128,7 @@ onBeforeUnmount(() => {
           <AudioController />
         </header>
 
-        <!-- Dải avatar: ai online, ai đang tới lượt -->
+        <!-- Dải avatar: ai online, ai đang tới lượt, ai đang nói -->
         <div class="flex gap-1.5 overflow-x-auto px-3 pt-2">
           <span
             v-for="p in seatedPlayers"
@@ -1001,12 +1136,37 @@ onBeforeUnmount(() => {
             class="inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-xs font-bold"
             :class="[
               p.id === gameState.currentTurnUid ? 'border-cyan-300 bg-cyan-500/20 text-white' : 'border-white/10 bg-zinc-900/70 text-zinc-300',
+              videoCall.activeSpeakerUid.value === p.id ? 'ring-2 ring-emerald-400/80' : '',
               p.isOnline ? '' : 'opacity-50',
               p.status === 'paused' ? 'line-through' : '',
             ]"
           >
             {{ p.avatar }} {{ p.name }}<span v-if="p.shields > 0" class="text-amber-300">🛡️{{ p.shields }}</span>
           </span>
+        </div>
+
+        <div v-if="isVideoRoom" class="px-3 pt-2">
+          <VideoCallBar
+            :render-audio-sink="false"
+            :connection-state="videoCall.connectionState.value"
+            :provider="videoCall.provider.value"
+            :max-peers="videoCall.maxPeers.value"
+            :participants="videoCall.participants.value"
+            :mic-enabled="videoCall.micEnabled.value"
+            :cam-enabled="videoCall.camEnabled.value"
+            :is-watcher="videoCall.isWatcher.value"
+            :is-busy="videoCall.isBusy.value"
+            :is-in-app-warning="videoCall.isInAppWarning.value"
+            :error="videoCall.error.value"
+            :fallback-notice="videoCall.fallbackNotice.value"
+            @join="videoCall.joinCall()"
+            @join-watcher="videoCall.joinAsWatcher()"
+            @leave="videoCall.leaveCall()"
+            @toggle-mic="videoCall.toggleMic()"
+            @toggle-cam="videoCall.toggleCam()"
+            @switch-camera="videoCall.switchCamera()"
+            @open-gallery="isGalleryOpen = true"
+          />
         </div>
 
         <div class="space-y-2 px-3 pt-2">
@@ -1018,7 +1178,15 @@ onBeforeUnmount(() => {
           />
         </div>
 
-        <div class="flex flex-1 items-center justify-center px-5 py-3">
+        <div class="relative flex flex-1 items-center justify-center px-5 py-3">
+          <VideoSpotlightPip
+            v-if="isVideoRoom && videoCall.isInCall.value && videoCall.spotlightParticipant.value"
+            class="absolute right-2 top-2"
+            :participant="videoCall.spotlightParticipant.value"
+            :current-turn-uid="gameState.currentTurnUid"
+            :pinned-uid="videoCall.pinnedUid.value"
+            :facing-mode="videoCall.facingMode.value"
+          />
           <PlayingCard
             :card="resolved.card"
             :resolved-title="resolved.resolvedTitle"
@@ -1033,9 +1201,13 @@ onBeforeUnmount(() => {
             :show-phases="!isKingsCup"
             :swipe-right-label="actionMode === 'task' && !activeVote ? 'Xong ✓' : ''"
             :swipe-left-label="canTakePenalty && !activeVote ? (currentPlayer.isNonAlcohol ? 'Uống 🥤' : 'Uống 🍻') : ''"
+            :show-speak-button="true"
+            :is-speaking="narrator.isSpeaking.value"
+            :is-loading-speech="narrator.isLoadingCloud.value"
             @flip="onFlip"
             @swipe-complete="onSwipeComplete"
             @swipe-penalty="onSwipePenalty"
+            @toggle-speak="onToggleSpeak"
           />
         </div>
 
@@ -1174,7 +1346,18 @@ onBeforeUnmount(() => {
           @cast="onVoteCast"
           @settle="onVoteSettle"
           @expired="onVoteSettle"
-        />
+        >
+          <template #spotlight>
+            <div v-if="voteTargetParticipant" class="mx-auto w-44 aspect-[4/3]">
+              <VideoTile
+                class="h-full w-full"
+                :participant="voteTargetParticipant"
+                :mirror="voteTargetParticipant.isLocal && videoCall.facingMode.value === 'user'"
+                badge="📹 Kiểm chứng trực tiếp"
+              />
+            </div>
+          </template>
+        </VoteModal>
 
         <PlayerDrawer
           v-model:open="isDrawerOpen"
@@ -1209,7 +1392,30 @@ onBeforeUnmount(() => {
         <NuxtLink to="/" class="inline-flex min-h-12 items-center text-sm font-bold text-cyan-300">← Về trang chủ</NuxtLink>
       </section>
 
+      <!-- Persistent remote audio sink across lobby -> playing -> finished so iOS Safari never drops playback unlock -->
+      <div v-if="isVideoRoom && videoCall.isInCall.value" class="sr-only" aria-hidden="true">
+        <audio
+          v-for="p in remoteAudioParticipants"
+          :key="`room-audio-${p.uid}`"
+          :ref="(el) => bindRemoteAudio(el, p.audioStream)"
+          autoplay
+          playsinline
+        />
+      </div>
+
       <QrInviteModal v-if="room" v-model:open="isQrOpen" :code="room.id" />
+
+      <VideoGalleryDrawer
+        v-if="isVideoRoom"
+        v-model:open="isGalleryOpen"
+        :participants="videoCall.participants.value"
+        :provider="videoCall.provider.value"
+        :max-peers="videoCall.maxPeers.value"
+        :current-turn-uid="gameState?.currentTurnUid ?? null"
+        :pinned-uid="videoCall.pinnedUid.value"
+        :facing-mode="videoCall.facingMode.value"
+        @toggle-pin="videoCall.setPinnedUid"
+      />
 
       <AiPromptModal
         v-if="room && isHost && room.config.tableType === 'deck'"

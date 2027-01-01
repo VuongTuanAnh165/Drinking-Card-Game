@@ -4,6 +4,21 @@
     <p class="text-xs text-zinc-400">
       Mỗi người cầm máy riêng và tự vào phòng bằng mã/QR. Bạn chỉ cần nhập hồ sơ của mình.
     </p>
+
+    <label class="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/15 bg-zinc-900/80 px-3.5 py-2.5">
+      <div>
+        <p class="text-xs font-extrabold text-white">📹 Phòng Online (Camera & Mic)</p>
+        <p class="text-[11px] text-zinc-400">
+          Bật khi chơi từ xa để theo dõi nhau làm thử thách. Không nên bật nếu ngồi chung 1 bàn (dễ hú mic).
+        </p>
+      </div>
+      <input
+        v-model="enableVideoCall"
+        type="checkbox"
+        class="h-5 w-5 shrink-0 accent-cyan-400"
+      />
+    </label>
+
     <ProfileQuickForm
       submit-label="📡 Tạo phòng nhiều máy"
       :busy="isCreating"
@@ -37,6 +52,7 @@ const userStore = useUserLocalStore()
 const firebaseRoom = useFirebaseRoom()
 const isCreating = ref(false)
 const errorMessage = ref('')
+const enableVideoCall = ref(false)
 
 async function onCreate(hostProfile: JoinProfile) {
   if (isCreating.value || props.blockReason) return
@@ -62,6 +78,7 @@ async function onCreate(hostProfile: JoinProfile) {
         defaultPenalty,
         ...(props.customCards?.length && !isKingsCup && props.config.useCustomDeckOnly ? { useCustomDeckOnly: true } : {}),
         ...(isKingsCup ? { kingsCupCustomRules: { ...userStore.kingsCupCustomRules } } : {}),
+        ...(enableVideoCall.value ? { enableVideoCall: true } : {}),
       },
       ...(props.customCards?.length && !isKingsCup ? { customCards: [...props.customCards] } : {}),
       excludedCardIds: userStore.playedCardIds.slice(0, 240),

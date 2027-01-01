@@ -16,7 +16,9 @@ import AiPromptModal from '~/components/lobby/AiPromptModal.vue'
 import AudioController from '~/components/ui/AudioController.vue'
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
 import { createPlayerEntity, getOrderedPlayers } from '~/composables/useGameEngine'
+import { useCardNarrator } from '~/composables/useCardNarrator'
 import { useSoundAndHaptics } from '~/composables/useSoundAndHaptics'
+import { resolvePlayerPenalty } from '~/data/penalties'
 import { useGameStore } from '~/stores/gameStore'
 import { useUserLocalStore } from '~/stores/userLocalStore'
 import type { Card, Player } from '~~/shared/types/game'
@@ -33,6 +35,7 @@ const userStore = useUserLocalStore()
 const theme = useState<AmbientTheme>('latkeo-theme', () => 'party')
 const { playSfx, vibrate, unlockAudio, setBgmTheme, requestWakeLock, releaseWakeLock } =
   useSoundAndHaptics()
+const narrator = useCardNarrator()
 
 const game = computed(() => gameStore.game)
 const resolved = computed(() => gameStore.resolvedCard)
@@ -101,6 +104,56 @@ const isAnyModalOpen = computed(
 
 const kingsCupDrawnCards = computed(() =>
   game.value ? game.value.currentCardIndex + (game.value.isCardFlipped ? 1 : 0) : 0,
+)
+
+const speechParams = computed(() => {
+  const g = game.value
+  const res = resolved.value
+  const player = currentPlayer.value
+  if (!g || !res || !player) return null
+  const pen = resolvePlayerPenalty(player, g.config.defaultPenalty, res.card.penaltyWeight ?? 2, res.card.id.length)
+  return {
+    card: res.card,
+    resolvedTitle: res.resolvedTitle,
+    resolvedContent: res.resolvedContent,
+    penaltyText: pen.text,
+  }
+})
+
+let autoSpeakTimer: ReturnType<typeof setTimeout> | null = null
+function clearAutoSpeak() {
+  if (autoSpeakTimer !== null) {
+    clearTimeout(autoSpeakTimer)
+    autoSpeakTimer = null
+  }
+}
+
+function onToggleSpeak() {
+  if (!speechParams.value) return
+  narrator.toggleCardSpeech(speechParams.value)
+}
+
+watch(
+  () => narrator.lastError.value,
+  (msg) => {
+    if (msg) toast.add({ title: msg, color: 'neutral' })
+  },
+)
+
+watch(
+  () => [game.value?.isCardFlipped, resolved.value?.card.id, gameStore.showInterstitial, game.value?.status] as const,
+  ([flipped, cardId, interstitial, status], prev) => {
+    clearAutoSpeak()
+    if (!flipped || interstitial || status !== 'playing' || cardId !== prev?.[1]) {
+      narrator.stopSpeaking()
+    }
+    if (flipped && !interstitial && status === 'playing' && !prev?.[0] && userStore.audioPrefs.ttsAutoRead && speechParams.value) {
+      const snapshot = speechParams.value
+      autoSpeakTimer = setTimeout(() => {
+        void narrator.speakCard(snapshot)
+      }, 320)
+    }
+  },
 )
 
 function onInterstitialReady() {
@@ -329,6 +382,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearAutoSpeak()
+  narrator.stopSpeaking()
   void releaseWakeLock()
 })
 </script>
@@ -457,9 +512,13 @@ onBeforeUnmount(() => {
           :show-phases="!isKingsCup"
           :swipe-right-label="actionMode === 'task' ? 'Xong ✓' : ''"
           :swipe-left-label="canTakePenalty ? (currentPlayer.isNonAlcohol ? 'Uống 🥤' : 'Uống 🍻') : ''"
+          :show-speak-button="true"
+          :is-speaking="narrator.isSpeaking.value"
+          :is-loading-speech="narrator.isLoadingCloud.value"
           @flip="onFlip"
           @swipe-complete="onSwipeComplete"
           @swipe-penalty="onSwipePenalty"
+          @toggle-speak="onToggleSpeak"
         />
       </div>
 

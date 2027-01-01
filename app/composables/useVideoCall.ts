@@ -67,6 +67,8 @@ export function useVideoCall(opts: UseVideoCallOptions) {
   let localStream: MediaStream | null = null
   let lastJoinOpts: { startWithMic: boolean; startWithCam: boolean; watcherOnly: boolean } | null = null
   let lastFallbackProbeAt = 0
+  let sessionEpoch = 0
+  let isDisposed = false
 
   const isInCall = computed(() => connectionState.value !== 'idle' && connectionState.value !== 'error')
   const isWatcher = computed(() => connectionState.value === 'watcher_only')
@@ -117,7 +119,8 @@ export function useVideoCall(opts: UseVideoCallOptions) {
   ): Promise<boolean> {
     const currentRoom = opts.room.value
     const myUid = opts.uid.value
-    if (!currentRoom || !currentRoom.config.enableVideoCall || !myUid) return false
+    if (isDisposed || !currentRoom || !currentRoom.config.enableVideoCall || !myUid) return false
+    const epoch = ++sessionEpoch
 
     if (isInAppBrowser()) {
       isInAppWarning.value = true
@@ -131,6 +134,7 @@ export function useVideoCall(opts: UseVideoCallOptions) {
     try {
       tokenResp = await requestCallToken(currentRoom.id, preferFallback)
     } catch (err) {
+      if (isDisposed || epoch !== sessionEpoch) return false
       connectionState.value = 'error'
       error.value =
         err instanceof Error && err.message
@@ -138,6 +142,7 @@ export function useVideoCall(opts: UseVideoCallOptions) {
           : 'Không thể kết nối phòng gọi lúc này. Ván bài vẫn chơi bình thường nhé!'
       return false
     }
+    if (isDisposed || epoch !== sessionEpoch) return false
 
     provider.value = tokenResp.provider
     maxPeers.value = tokenResp.maxPeers
@@ -158,6 +163,11 @@ export function useVideoCall(opts: UseVideoCallOptions) {
       localStream = media.stream
       acquiredMic = media.micGranted
       acquiredCam = media.camGranted
+      if (isDisposed || epoch !== sessionEpoch) {
+        stopMediaStream(localStream)
+        localStream = null
+        return false
+      }
 
       if (!media.stream && media.errorCode) {
         error.value =
@@ -237,9 +247,14 @@ export function useVideoCall(opts: UseVideoCallOptions) {
         facingMode: facingMode.value,
         playersMap: () => opts.room.value?.playersMap ?? {},
       })
+      if (isDisposed || epoch !== sessionEpoch) {
+        await tearDownDriver()
+        return false
+      }
       return true
     } catch {
       await tearDownDriver()
+      if (isDisposed || epoch !== sessionEpoch) return false
       // If LiveKit connect threw (e.g., quota / blocked WebSocket), retry via server probe -> P2P fallback
       if (tokenResp.provider === 'livekit' && !preferFallback) {
         return connectInternal(joinParams, true)
@@ -305,7 +320,7 @@ export function useVideoCall(opts: UseVideoCallOptions) {
   }
 
   async function leaveCall() {
-    if (isBusy.value) return
+    sessionEpoch += 1
     isBusy.value = true
     try {
       lastJoinOpts = null
@@ -359,6 +374,8 @@ export function useVideoCall(opts: UseVideoCallOptions) {
   }
 
   onScopeDispose(() => {
+    isDisposed = true
+    sessionEpoch += 1
     unregisterDuck()
     void tearDownDriver()
   })

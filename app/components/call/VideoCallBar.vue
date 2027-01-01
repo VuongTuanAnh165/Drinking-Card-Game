@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-2">
     <!-- Single authoritative audio sink for all remote callers so audio never doubles or cuts out when PiP collapses -->
-    <div class="sr-only" aria-hidden="true">
+    <div v-if="renderAudioSink" class="sr-only" aria-hidden="true">
       <audio
         v-for="p in remoteAudioParticipants"
         :key="`audio-${p.uid}`"
@@ -173,9 +173,11 @@ const props = withDefaults(
     error: string | null
     fallbackNotice: string | null
     muteRemoteAudio?: boolean
+    renderAudioSink?: boolean
   }>(),
   {
     muteRemoteAudio: false,
+    renderAudioSink: true,
   },
 )
 

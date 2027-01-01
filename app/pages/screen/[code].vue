@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { useFullscreen, useLocalStorage } from '@vueuse/core'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { type ComponentPublicInstance, computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ActiveRulesBar from '~/components/game/ActiveRulesBar.vue'
 import EndGameAwards from '~/components/game/EndGameAwards.vue'
 import KingsCupRing from '~/components/game/KingsCupRing.vue'
 import PlayingCard from '~/components/game/PlayingCard.vue'
+import VideoTile from '~/components/call/VideoTile.vue'
 import { fireConfetti, flashScreen } from '~/utils/celebrate'
 import ReactionOverlay from '~/components/game/ReactionOverlay.vue'
 import TimerOverlay from '~/components/game/TimerOverlay.vue'
 import type { AmbientTheme } from '~/components/ui/AmbientBackground.vue'
+import { useCardNarrator } from '~/composables/useCardNarrator'
 import { useFirebaseRoom } from '~/composables/useFirebaseRoom'
+import { useVideoCall } from '~/composables/useVideoCall'
+import { resolvePlayerPenalty } from '~/data/penalties'
 import {
   computeEndGameAwards,
   evaluateVoteOutcome,
@@ -35,8 +39,33 @@ const theme = useState<AmbientTheme>('latkeo-theme', () => 'party')
 const { playSfx, unlockAudio, setBgmTheme, syncBgmPlayback, stopBgm, requestWakeLock, releaseWakeLock } =
   useSoundAndHaptics()
 const firebaseRoom = useFirebaseRoom()
-const { room, gameState, error, isLoading } = firebaseRoom
+const { room, uid, gameState, error, isLoading } = firebaseRoom
+const narrator = useCardNarrator()
+const videoCall = useVideoCall({
+  room,
+  uid,
+  role: 'screen',
+  currentTurnUid: computed(() => gameState.value?.currentTurnUid ?? null),
+})
 const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
+const isTvAudioOn = ref(false)
+const isTvMcOn = ref(true)
+const showCamOnLivestream = ref(false)
+const isVideoRoom = computed(() => Boolean(room.value?.config.enableVideoCall))
+const remoteAudioParticipants = computed(() =>
+  videoCall.participants.value.filter((p) => !p.isLocal && Boolean(p.audioStream)),
+)
+const tvAudioElements = new Map<string, HTMLAudioElement>()
+
+function bindTvAudio(participantUid: string, el: Element | ComponentPublicInstance | null, stream: MediaStream | null) {
+  if (!(el instanceof HTMLAudioElement)) {
+    tvAudioElements.delete(participantUid)
+    return
+  }
+  tvAudioElements.set(participantUid, el)
+  if (el.srcObject !== stream) el.srcObject = stream
+  if (stream && isTvAudioOn.value) el.play().catch(() => undefined)
+}
 
 const code = computed(() => String(route.params.code ?? '').toUpperCase())
 usePageSeo({
@@ -89,9 +118,16 @@ watch(
 )
 
 // ---------- Âm thanh TV ----------
-const isTvAudioOn = ref(false)
 // TV sound lives only for this session: the machine's own audio prefs come back when the screen closes
 let machineAudioPrefs: AudioPrefs | null = null
+let tvMcTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearTvMcTimer() {
+  if (tvMcTimer !== null) {
+    clearTimeout(tvMcTimer)
+    tvMcTimer = null
+  }
+}
 
 function restoreMachineAudioPrefs() {
   if (machineAudioPrefs) userStore.setAudioPrefs(machineAudioPrefs)
@@ -107,8 +143,18 @@ async function setTvAudio(enabled: boolean) {
     setBgmTheme(theme.value)
     syncBgmPlayback()
     playSfx('fanfare')
+    // Resume any remote WebRTC call audio elements inside the same user gesture
+    for (const audioEl of tvAudioElements.values()) {
+      audioEl.muted = false
+      audioEl.play().catch(() => undefined)
+    }
   } else {
+    clearTvMcTimer()
     userStore.setAudioPrefs({ sfxEnabled: false, bgmEnabled: false })
+    narrator.stopSpeaking()
+    for (const audioEl of tvAudioElements.values()) {
+      audioEl.muted = true
+    }
   }
   isTvAudioOn.value = enabled
   await firebaseRoom.setScreenAudio(enabled)
@@ -133,6 +179,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('pagehide', onPageHide)
   window.removeEventListener('pageshow', onPageShow)
+  clearTvMcTimer()
+  tvAudioElements.clear()
+  narrator.stopSpeaking()
+  void videoCall.leaveCall()
   onPageHide()
   stopBgm()
   void releaseWakeLock()
@@ -226,7 +276,29 @@ watch(gameState, (next, prev) => {
   }
   if (prev.status !== 'playing') return
 
-  if (next.isCardFlipped && !prev.isCardFlipped) playSfx('flip')
+  if (next.isCardFlipped && !prev.isCardFlipped) {
+    playSfx('flip')
+    clearTvMcTimer()
+    if (isTvAudioOn.value && isTvMcOn.value) {
+      const cardRes = resolveCurrentCard(next)
+      const player = next.playersMap[next.currentTurnUid]
+      if (cardRes && player) {
+        const pen = resolvePlayerPenalty(player, next.config.defaultPenalty, cardRes.card.penaltyWeight ?? 2, cardRes.card.id.length)
+        tvMcTimer = setTimeout(() => {
+          tvMcTimer = null
+          if (isTvAudioOn.value && isTvMcOn.value) {
+            void narrator.speakCard(
+              { card: cardRes.card, resolvedTitle: cardRes.resolvedTitle, resolvedContent: cardRes.resolvedContent, penaltyText: pen.text },
+              { manual: true },
+            )
+          }
+        }, 350)
+      }
+    }
+  } else if (!next.isCardFlipped && prev.isCardFlipped) {
+    clearTvMcTimer()
+    narrator.stopSpeaking()
+  }
   if (next.turnDirection !== prev.turnDirection) playSfx('swipe')
   if (next.kingsCupDrawnKings === 4 && prev.kingsCupDrawnKings < 4) {
     playSfx('alarm-boom')
@@ -257,6 +329,17 @@ watch(gameState, (next, prev) => {
 onBeforeUnmount(() => {
   if (noticeTimer) clearTimeout(noticeTimer)
 })
+
+// Auto-connect TV screen as subscribe-only watcher when the room has Video Call enabled
+watch(
+  () => [room.value?.id, room.value?.config.enableVideoCall, uid.value] as const,
+  ([roomId, enabled, myUid]) => {
+    if (roomId && enabled && myUid && !videoCall.isInCall.value && !videoCall.isBusy.value) {
+      void videoCall.joinAsWatcher()
+    }
+  },
+  { immediate: true },
+)
 
 const awards = computed(() => (gameState.value ? computeEndGameAwards(gameState.value) : []))
 </script>
@@ -290,6 +373,16 @@ const awards = computed(() => (gameState.value ? computeEndGameAwards(gameState.
         </div>
 
         <div class="flex items-center gap-2">
+          <button
+            v-if="room && isTvAudioOn"
+            type="button"
+            class="min-h-12 rounded-2xl border px-4 text-sm font-extrabold transition active:translate-y-0.5"
+            :class="isTvMcOn ? 'border-violet-400/50 bg-violet-500/20 text-violet-100' : 'border-white/15 bg-zinc-900/80 text-zinc-300'"
+            :aria-pressed="isTvMcOn"
+            @click="isTvMcOn = !isTvMcOn; if (!isTvMcOn) { clearTvMcTimer(); narrator.stopSpeaking() }"
+          >
+            {{ isTvMcOn ? '🗣️ MC TV: BẬT' : '🗣️ MC TV: TẮT' }}
+          </button>
           <button
             v-if="room"
             type="button"
@@ -436,6 +529,33 @@ const awards = computed(() => (gameState.value ? computeEndGameAwards(gameState.
             <p v-if="nextPlayer" class="mt-3 text-2xl font-bold text-zinc-300">
               Kế tiếp: {{ nextPlayer.avatar }} {{ nextPlayer.name }}
             </p>
+
+            <!-- Video Spotlight của người đang thực hiện thử thách (chỉ hiện khi phòng Online bật Call) -->
+            <div v-if="isVideoRoom && videoCall.spotlightParticipant.value" class="mt-4">
+              <div
+                v-if="!isLivestreamSafe || showCamOnLivestream"
+                class="aspect-video w-full overflow-hidden rounded-2xl"
+              >
+                <VideoTile
+                  class="h-full w-full"
+                  :participant="videoCall.spotlightParticipant.value"
+                  badge="📹 Trực tiếp"
+                />
+              </div>
+              <div
+                v-else
+                class="flex items-center justify-between gap-2 rounded-2xl border border-rose-400/35 bg-rose-500/10 px-4 py-3 text-base text-rose-100"
+              >
+                <span>🔒 Camera đang ẩn (Chế độ Livestream)</span>
+                <button
+                  type="button"
+                  class="min-h-10 rounded-xl bg-rose-500/30 px-3 text-sm font-extrabold text-white"
+                  @click="showCamOnLivestream = true"
+                >
+                  👁️ Hiện Cam
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="min-h-0 flex-1 overflow-hidden rounded-3xl border border-white/10 bg-zinc-900/70 p-4">
@@ -542,6 +662,18 @@ const awards = computed(() => (gameState.value ? computeEndGameAwards(gameState.
         <div class="text-7xl">⚠️</div>
         <h1 class="text-4xl font-black text-white">Đang chờ chủ phòng xử lý bộ bài...</h1>
       </section>
+
+      <!-- Luồng âm thanh cuộc gọi trên TV: chỉ phát khi Âm thanh TV đang BẬT -->
+      <div v-if="isVideoRoom && videoCall.isInCall.value" class="sr-only" aria-hidden="true">
+        <audio
+          v-for="p in remoteAudioParticipants"
+          :key="`tv-audio-${p.uid}`"
+          :ref="(el) => bindTvAudio(p.uid, el, p.audioStream)"
+          autoplay
+          playsinline
+          :muted="!isTvAudioOn"
+        />
+      </div>
 
       <ReactionOverlay v-if="room" :last-reaction="room.lastReaction" :disabled="true" display-only />
     </div>
